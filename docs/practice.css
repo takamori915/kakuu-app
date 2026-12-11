@@ -6,7 +6,7 @@
 .prac-panel { padding: 0 18px 4px; display: grid; gap: 10px; justify-items: center; }
 .stages { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
 .stages .chip { height: 40px; }
-.pad-wrap { width: min(100%, 440px); aspect-ratio: 1; position: relative; }
+.pad-wrap { width: min(100%, 440px); aspect-ratio: 1; position: relative; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 .pad { width: 100%; height: 100%; display: block; border: 1.5px solid var(--guide); border-radius: 10px; touch-action: none; background: var(--card); cursor: crosshair; }
 .pad:focus-visible { outline: 3px solid var(--accent); }
 .pmsg { margin: 0; min-height: 3.2em; width: min(100%, 440px); text-align: center; font-size: 17px; font-weight: 700; line-height: 1.5; display: grid; place-items: center; }
@@ -50,3 +50,13 @@
 .import-box { border: 1.5px solid var(--line); border-radius: 12px; padding: 12px; display: grid; gap: 8px; background: var(--accent-soft); }
 .import-box[hidden] { display: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ユーザーの メニュー */
+.ulist { display: grid; gap: 6px; }
+.ubtn-item { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 14px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--card); font-weight: 700; font-size: 16px; text-align: left; }
+.ubtn-item[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.ubtn-item .ck { width: 1.2em; flex: none; }
+.uform { display: flex; gap: 8px; }
+.uform input { flex: 1; min-width: 0; height: 46px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--card); padding: 0 12px; font-size: 16px; }
+.uform .pbtn { flex: none; }
+.pbtn.danger { background: #c2410c; border-color: #c2410c; color: #fff; }

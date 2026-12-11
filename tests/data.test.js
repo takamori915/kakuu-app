@@ -55,3 +55,26 @@ test("summary", () => {
   const s = D.summary({ records: { 雨: rec(2), 水: rec(0) }, marks: { 雨: "done", 水: "practice", 大: "practice" } });
   assert.deepStrictEqual(s, { practiced: 1, seen: 2, done: 1 });
 });
+
+test("CSV: かきだして そのまま よみこめる(BOM つき、まちがえた画は 1から)", () => {
+  const st = { records: { 雨: { practice: 3, stage1Done: 2, stage2Done: 1, peeks: 1, hints: 0, lastDate: "2026-11-24", wrongStrokes: { 0: 2, 3: 1 } } }, marks: { 雨: "done", 水: "practice" } };
+  const csv = D.toCSV(st, ["水", "雨", "大"]);
+  assert.ok(csv.startsWith("﻿もじ,しるし,"));
+  assert.ok(csv.includes("雨,おぼえた,3,2,1,1,0,2026-11-24,1:2;4:1"));
+  assert.strictEqual(csv.indexOf("水") < csv.indexOf("雨,"), true);
+  const r = D.parseCSV(csv);
+  assert.ok(r.ok);
+  assert.deepStrictEqual(r.data.records["雨"], D.cleanRecord(st.records["雨"]));
+  assert.deepStrictEqual(r.data.marks, { 水: "practice", 雨: "done" });
+  assert.strictEqual(r.data.records["水"], undefined);
+});
+
+test("CSV: Excel で なおした 日付・くぎり・クォートも よめる。ちがう ファイルは よまない", () => {
+  const r = D.parseCSV('もじ,しるし,さいごの日,まちがえた画\r\n"雨",みた,2026/1/5,"2:1;3:2"\n,,,\nながい,おぼえた,,\n');
+  assert.ok(r.ok);
+  assert.strictEqual(r.data.records["雨"].lastDate, "2026-01-05");
+  assert.deepStrictEqual(r.data.records["雨"].wrongStrokes, { 1: 1, 2: 2 });
+  assert.deepStrictEqual(r.data.marks, { 雨: "practice" });
+  assert.strictEqual(D.parseCSV("a,b\n1,2").error, "csv");
+  assert.strictEqual(D.parseCSV("").error, "csv");
+});

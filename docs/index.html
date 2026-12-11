@@ -65,7 +65,10 @@ button { cursor: pointer; }
 .wrap { max-width: 1040px; margin: 0 auto; padding: 0 16px 56px; }
 
 /* ---------- header + controls ---------- */
-.top { padding: 28px 0 12px; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
+.top { padding: 22px 0 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ttl { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; min-width: 0; }
+.ubtn { flex: none; display: inline-flex; align-items: center; gap: 6px; max-width: 46%; min-height: 44px; padding: 0 14px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--card); font-weight: 700; }
+.ubtn .uname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 h1 { margin: 0; font-size: 28px; line-height: 1.25; letter-spacing: .02em; text-wrap: balance; }
 h1 .mark { color: var(--accent); }
 .lead { margin: 0; color: var(--ink-2); font-size: 14px; }
@@ -86,7 +89,14 @@ h1 .mark { color: var(--accent); }
 .tab small { font-size: 11px; font-weight: 400; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .tab[aria-selected="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 .tab[aria-selected="true"] small { color: var(--paper); opacity: .8; }
-.search { position: relative; }
+.srow { display: flex; gap: 8px; align-items: stretch; }
+.search { position: relative; flex: 1; min-width: 0; }
+.fbtn { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 52px; padding: 0 14px; border: 2px solid var(--line); border-radius: 14px; background: var(--card); font-weight: 700; font-size: 15px; }
+.fbtn svg { width: 20px; height: 20px; }
+.fbtn.on { border-color: var(--accent); color: var(--accent); }
+.fcount { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 13px; line-height: 22px; text-align: center; }
+.fcount[hidden] { display: none; }
+@media (max-width: 420px) { .fbtn > span:not(.fcount) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } .fbtn { padding: 0 12px; } }
 .search input {
   width: 100%; height: 52px; padding: 0 48px 0 48px;
   border: 2px solid var(--line); border-radius: 14px;
@@ -100,11 +110,8 @@ h1 .mark { color: var(--accent); }
 }
 .search .clear[hidden] { display: none; }
 
-.filters { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
-.frow { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.frow[hidden] { display: none; }
-.flabel { flex: none; width: 3.4em; font-size: 12px; color: var(--ink-2); }
 .chips { display: flex; gap: 6px; overflow-x: auto; padding: 2px 1px 4px; scrollbar-width: thin; min-width: 0; flex: 1; }
+.chips.wrap { flex-wrap: wrap; overflow: visible; gap: 8px; }
 .chip {
   flex: none; min-width: 44px; height: 36px; padding: 0 14px;
   border: 1.5px solid var(--line); border-radius: 999px; background: var(--card);
@@ -116,8 +123,9 @@ h1 .mark { color: var(--accent); }
 
 .summary { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; justify-content: space-between; padding: 14px 0 10px; color: var(--ink-2); font-size: 14px; }
 .summary b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.factive { font-size: 13px; color: var(--accent); font-weight: 700; }
 .sort { display: inline-flex; border: 1.5px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--card); }
-.sort button { border: 0; background: transparent; padding: 5px 12px; font-size: 14px; }
+.sort button { border: 0; background: transparent; padding: 8px 14px; font-size: 15px; min-height: 40px; }
 .sort button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
 
 /* ---------- cards ---------- */
@@ -158,10 +166,31 @@ h1 .mark { color: var(--accent); }
 .foot p { margin: 0; }
 .foot p + p { margin-top: 4px; }
 
+/* ---------- right drawer (しぼりこみ・ユーザー) ---------- */
+html.locked, html.locked body { overflow: hidden; }
+.dscrim { position: fixed; inset: 0; z-index: 25; background: rgba(10, 14, 20, .5); display: flex; justify-content: flex-end; }
+.dscrim[hidden] { display: none; }
+.drawer { width: min(380px, 90vw); height: 100%; background: var(--card); box-shadow: -12px 0 40px rgba(0, 0, 0, .25); display: flex; flex-direction: column; }
+.drawer-head { display: flex; align-items: center; gap: 10px; padding: max(12px, env(safe-area-inset-top)) 12px 8px 18px; border-bottom: 1px solid var(--line); }
+.drawer-head h2 { margin: 0; font-size: 20px; flex: 1; }
+.drawer-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 8px 18px 18px; display: grid; align-content: start; gap: 4px; }
+.drawer-foot { display: flex; gap: 8px; padding: 10px 18px max(12px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+.drawer-foot .pbtn { flex: 1; }
+.fsec { padding: 10px 0; border-bottom: 1.5px dashed var(--line); display: grid; gap: 8px; }
+.fsec:last-child { border-bottom: 0; }
+.fsec[hidden] { display: none; }
+.fsec h3 { margin: 0; font-size: 14px; color: var(--ink-2); }
+@media (prefers-reduced-motion: no-preference) {
+  .dscrim:not([hidden]) { animation: fade .18s ease; }
+  .dscrim:not([hidden]) .drawer { animation: slidein .22s ease; }
+}
+@keyframes fade { from { opacity: 0; } }
+@keyframes slidein { from { transform: translateX(100%); } }
+
 /* ---------- video dialog ---------- */
 .scrim { position: fixed; inset: 0; z-index: 20; background: rgba(10, 14, 20, .62); display: grid; place-items: center; padding: 12px; }
 .scrim[hidden] { display: none; }
-.sheet { width: min(900px, 100%); max-height: calc(100% - 8px); overflow: auto; background: var(--card); border-radius: 20px; box-shadow: 0 20px 60px rgba(0, 0, 0, .4); }
+.sheet { width: min(900px, 100%); max-height: calc(100% - 8px); overflow: auto; overscroll-behavior: contain; background: var(--card); border-radius: 20px; box-shadow: 0 20px 60px rgba(0, 0, 0, .4); }
 .sheet-head { display: flex; align-items: center; gap: 10px; padding: 12px 12px 8px 18px; }
 .sheet-head h2 { margin: 0; font-size: 20px; flex: 1; min-width: 0; }
 .sheet-head h2 .k { font-family: var(--font-kanji); font-size: 30px; margin-right: 8px; color: var(--accent); }
@@ -199,31 +228,34 @@ h1 .mark { color: var(--accent); }
 <body>
 <div class="wrap">
   <header class="top">
-    <h1><span class="mark">かきじゅん</span>ずかん</h1>
-    <p class="lead">もじを おして、かきじゅんを みよう</p>
+    <div class="ttl">
+      <h1><span class="mark">かきじゅん</span>ずかん</h1>
+      <p class="lead">もじを おして、かきじゅんを みよう</p>
+    </div>
+    <button class="ubtn" id="userBtn" type="button" aria-haspopup="dialog" aria-controls="uscrim">
+      <span aria-hidden="true">👤</span><span class="uname" id="userName"></span><span class="sr-only">(ユーザーを きりかえる)</span>
+    </button>
   </header>
 
   <section class="controls" aria-label="さがす・しぼりこみ">
     <div class="tabs" id="tabs" role="tablist" aria-label="もじの しゅるい"></div>
+    <div class="srow">
     <div class="search">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
       <input id="q" type="search" inputmode="search" autocomplete="off" enterkeyhint="search"
              placeholder="さがす(れい: あめ)" aria-label="かんじ・よみ・ことばで さがす">
       <button class="clear" id="qclear" type="button" aria-label="もじを けす" hidden>×</button>
     </div>
-    <div class="filters">
-      <div class="frow"><span class="flabel">よみ</span><div class="chips" id="rows" role="group" aria-label="よみの ぎょうで しぼりこむ"></div></div>
-      <div class="frow"><span class="flabel">かず</span><div class="chips" id="strokes" role="group" aria-label="かくの かずで しぼりこむ"></div></div>
-      <div class="frow"><span class="flabel">しるし</span><div class="chips" id="status" role="group" aria-label="しるしでしぼりこむ"></div></div>
+    <button class="fbtn" id="openFilters" type="button" aria-haspopup="dialog" aria-controls="fscrim">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+      <span>しぼりこみ</span><span class="fcount" id="fcount" hidden></span>
+    </button>
     </div>
   </section>
 
   <div class="summary">
     <span id="count" aria-live="polite"></span>
-    <span class="sort" role="group" aria-label="ならびかえ">
-      <button type="button" data-sort="kana" aria-pressed="true">あいうえお順</button>
-      <button type="button" data-sort="strokes" aria-pressed="false">かずの じゅん</button>
-    </span>
+    <span id="factive" class="factive"></span>
   </div>
 
   <ul class="grid" id="grid"></ul>
@@ -240,6 +272,26 @@ h1 .mark { color: var(--accent); }
   <aside class="foot">
     <p>どうがは てづくりです。がっこうの みほんや せんせいの おしえかたと ちがうときは、がっこうの ほうを まもってね。</p>
     <p>「みた」「おぼえた」の しるしは、この ブラウザの なかにだけ のこります。</p>
+  </aside>
+</div>
+
+<div class="dscrim" id="fscrim" hidden>
+  <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="ftitle">
+    <div class="drawer-head"><h2 id="ftitle">しぼりこみ</h2><button class="icon-btn" id="fclose" type="button" aria-label="とじる">×</button></div>
+    <div class="drawer-body">
+      <section class="fsec"><h3>よみ</h3><div class="chips wrap" id="rows" role="group" aria-label="よみの ぎょうで しぼりこむ"></div></section>
+      <section class="fsec"><h3>かくの かず</h3><div class="chips wrap" id="strokes" role="group" aria-label="かくの かずで しぼりこむ"></div></section>
+      <section class="fsec"><h3>しるし</h3><div class="chips wrap" id="status" role="group" aria-label="しるしで しぼりこむ"></div></section>
+      <section class="fsec"><h3>ならびかえ</h3>
+        <span class="sort" role="group" aria-label="ならびかえ">
+          <button type="button" data-sort="kana" aria-pressed="true">あいうえお順</button>
+          <button type="button" data-sort="strokes" aria-pressed="false">かずの じゅん</button>
+        </span></section>
+    </div>
+    <div class="drawer-foot">
+      <button class="pbtn" type="button" id="freset">はずす</button>
+      <button class="pbtn primary" type="button" id="fdone"></button>
+    </div>
   </aside>
 </div>
 
@@ -263,6 +315,7 @@ h1 .mark { color: var(--accent); }
   </div>
 </div>
 
+<script src="users.js"></script>
 <script>
 /* ---- data: add one object per kanji; put its video in videos/ ---- */
 const KANJI = [
@@ -334,9 +387,9 @@ KANJI.forEach((d) => {
 /* ---- state ---- */
 const hashCat = () => { const h = location.hash.slice(1); return CATS.some((c) => c[0] === h) ? h : null; };
 const state = { cat: hashCat() || "kanji", q: "", row: null, strokes: null, status: "all", sort: "kana" };
-let marks = {};
-try { marks = JSON.parse(localStorage.getItem("kanji-marks") || "{}") || {}; } catch (e) { marks = {}; }
-const saveMarks = () => { try { localStorage.setItem("kanji-marks", JSON.stringify(marks)); } catch (e) { /* storage may be unavailable */ } };
+/* しるしは ユーザーごと(users.js)。きりかえたら practice.js が なかみを いれかえる */
+const marks = Object.assign({}, KakuuUsers.session.load("marks", {}));
+const saveMarks = () => KakuuUsers.session.save("marks", marks);
 
 /* ---- filtering ---- */
 function matches(d) {
@@ -415,6 +468,12 @@ function renderList() {
   const nD = pool().filter((d) => marks[d.k] === "done").length;
   $("count").innerHTML = `ぜんぶで <b>${total}</b>こ ・ いま <b>${list.length}</b>こ ・ みた <b>${nP}</b> ・ おぼえた <b>${nD}</b>`;
   $("qclear").hidden = !state.q;
+  const nf = (state.row ? 1 : 0) + (state.strokes ? 1 : 0) + (state.status !== "all" ? 1 : 0);
+  $("fcount").hidden = !nf; $("fcount").textContent = nf; $("openFilters").classList.toggle("on", nf > 0);
+  $("openFilters").setAttribute("aria-label", nf ? `しぼりこみ(${nf}こ えらんで いる)` : "しぼりこみ");
+  const STATUS_JA = { none: "まだ", practice: "みた", done: "おぼえた" };
+  $("factive").textContent = [state.row ? state.row + "ぎょう" : "", state.strokes ? state.strokes + "かく" : "", STATUS_JA[state.status] || ""].filter(Boolean).join("・");
+  $("fdone").textContent = `${list.length}こを みる`;
   document.querySelectorAll(".sort button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.sort === state.sort)));
   const kb = document.querySelector('.sort [data-sort="kana"]'); if (kb) kb.textContent = state.cat === "upper" || state.cat === "lower" ? "ABC順" : "あいうえお順";
   return list;
@@ -435,6 +494,39 @@ window.addEventListener("hashchange", () => {
 /* ---- events ---- */
 $("q").addEventListener("input", (e) => { state.q = e.target.value; currentList = renderList(); });
 $("qclear").addEventListener("click", () => { $("q").value = ""; state.q = ""; update(); $("q").focus(); });
+$("freset").addEventListener("click", () => { Object.assign(state, { row: null, strokes: null, status: "all" }); update(); });
+
+/* ---- right drawer: open / close (practice.js の ユーザーの メニューも つかう) ---- */
+const drawers = [];
+function openDrawer(scrim, from) {
+  drawers.push({ scrim, from: from || document.activeElement });
+  scrim.hidden = false; document.documentElement.classList.add("locked");
+  const f = scrim.querySelector(".drawer-head .icon-btn"); if (f) f.focus();
+}
+function closeDrawer(scrim) {
+  const i = drawers.findIndex((x) => x.scrim === scrim); if (i < 0) return;
+  const [d] = drawers.splice(i, 1);
+  scrim.hidden = true;
+  if (!drawers.length && $("scrim").hidden) document.documentElement.classList.remove("locked");
+  if (d.from && document.contains(d.from)) d.from.focus();
+}
+function wireDrawer(scrim, closeBtn) {
+  closeBtn.addEventListener("click", () => closeDrawer(scrim));
+  scrim.addEventListener("click", (e) => { if (e.target === scrim) closeDrawer(scrim); });
+  scrim.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { e.stopPropagation(); closeDrawer(scrim); return; }
+    if (e.key !== "Tab") return;
+    const f = [...scrim.querySelectorAll("button:not(:disabled), input:not([tabindex='-1']), select")].filter((el) => el.offsetParent !== null);
+    if (!f.length) return;
+    const first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
+}
+wireDrawer($("fscrim"), $("fclose"));
+$("openFilters").addEventListener("click", (e) => openDrawer($("fscrim"), e.currentTarget));
+$("fdone").addEventListener("click", () => closeDrawer($("fscrim")));
+
 $("reset").addEventListener("click", () => { Object.assign(state, { q: "", row: null, strokes: null, status: "all" }); $("q").value = ""; update(); });
 document.querySelector(".sort").addEventListener("click", (e) => { const b = e.target.closest("button[data-sort]"); if (b) { state.sort = b.dataset.sort; update(); } });
 $("grid").addEventListener("click", (e) => {
