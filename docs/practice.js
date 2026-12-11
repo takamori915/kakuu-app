@@ -3,18 +3,19 @@
 (function () {
   "use strict";
   const C = window.KakuuCheck, DATA = window.KakuuData;
-  const SKEY = "kakuu-settings", RKEY = "kakuu-records";
+  const S = window.KakuuUsers.session;   /* いまの ユーザーの 保存場所 */
   const LEVEL_LABEL = { easy: "やさしい", normal: "ふつう", strict: "きびしい" };
   const PRAISE = ["いいね!", "そう!", "じょうず!", "ばっちり!"];
 
   /* ---------- 保存 ---------- */
-  const load = (k, fb) => { try { return JSON.parse(localStorage.getItem(k)) || fb; } catch (e) { return fb; } };
-  const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 保存できない端末 */ } };
-  let settings = DATA.cleanSettings(load(SKEY, {}));
-  let records = {};
-  try { records = DATA.parse(JSON.stringify({ app: "kakuu", version: 1, records: load(RKEY, {}) })).data.records; } catch (e) { records = {}; }
-  const saveSettings = () => store(SKEY, settings);
-  const saveRecords = () => store(RKEY, records);
+  let settings, records;
+  function loadUser() {
+    settings = DATA.cleanSettings(S.load("settings", {}));
+    try { records = DATA.parse(JSON.stringify({ app: "kakuu", version: 1, records: S.load("records", {}) })).data.records; } catch (e) { records = {}; }
+  }
+  loadUser();
+  const saveSettings = () => S.save("settings", settings);
+  const saveRecords = () => S.save("records", records);
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
   const rec = (k) => (records[k] = records[k] || DATA.cleanRecord({}));
 
@@ -139,6 +140,12 @@
   };
   pad.addEventListener("pointerup", end);
   pad.addEventListener("pointercancel", end);
+  /* iPhone: touch-action だけでは 画面が スクロールしてしまう ことが あるので、
+     かく わくの うえの タッチは スクロールに つかわせない(pointer の できごとは そのまま とどく) */
+  const padWrap = pad.parentElement;
+  const noScroll = (e) => { if (e.cancelable) e.preventDefault(); };
+  ["touchstart", "touchmove"].forEach((t) => padWrap.addEventListener(t, noScroll, { passive: false }));
+  ["contextmenu", "selectstart", "dragstart"].forEach((t) => padWrap.addEventListener(t, (e) => e.preventDefault()));
 
   function judge(pts) {
     if (!pts.length) return;
@@ -338,7 +345,7 @@
   const state = () => ({ settings, records, marks });
   function refreshSummary() {
     const s = DATA.summary(state());
-    $("setSummary").textContent = `れんしゅうした もじ ${s.practiced}こ ・ みた ${s.seen}こ ・ おぼえた ${s.done}こ`;
+    $("setSummary").textContent = `${S.currentName}さん: れんしゅうした もじ ${s.practiced}こ ・ みた ${s.seen}こ ・ おぼえた ${s.done}こ`;
   }
   function openSettings() {
     $("setPeek").value = String(settings.peekSeconds); $("setLevel").value = settings.strictness; $("setSpeech").checked = settings.speech;
@@ -353,13 +360,18 @@
   $("setLevel").addEventListener("change", (e) => { settings.strictness = e.target.value; saveSettings(); });
   $("setSpeech").addEventListener("change", (e) => { settings.speech = e.target.checked; saveSettings(); if (!settings.speech && canSpeak) speechSynthesis.cancel(); });
 
-  $("setExport").addEventListener("click", () => {
-    const data = DATA.makeExport(state());
+  /* ファイルを ほぞんする(なまえは kakuu-なまえ-日付.拡張子) */
+  function download(text, type, ext) {
     const d = new Date(), ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
-    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
-    const a = document.createElement("a"); a.href = url; a.download = `kakuu-data-${ymd}.json`;
+    const name = `kakuu-${S.currentName.replace(/[\\/:*?"<>|\s.]/g, "_")}-${ymd}.${ext}`;
+    const url = URL.createObjectURL(new Blob([text], { type }));
+    const a = document.createElement("a"); a.href = url; a.download = name;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
-    setMsg(`「kakuu-data-${ymd}.json」を かきだしたよ`);
+    return name;
+  }
+  $("setExport").addEventListener("click", () => {
+    const name = download(JSON.stringify(DATA.makeExport(state()), null, 2), "application/json", "json");
+    setMsg(`「${name}」を かきだしたよ`);
   });
   let incoming = null;
   $("setImportBtn").addEventListener("click", () => $("setFile").click());
@@ -387,6 +399,111 @@
   $("impMerge").addEventListener("click", () => { if (!incoming) return; applyData(DATA.merge(state(), incoming)); setMsg("まぜて よみこんだよ", false); });
   $("impReplace").addEventListener("click", () => { if (!incoming) return; applyData({ settings: incoming.settings, records: incoming.records, marks: incoming.marks }); setMsg("おきかえて よみこんだよ", false); });
   $("impCancel").addEventListener("click", () => { incoming = null; $("importBox").hidden = true; setMsg("よみこみを やめたよ"); });
+
+  /* ---------- ユーザー(右上の メニュー) ---------- */
+  const uscrim = document.createElement("div");
+  uscrim.className = "dscrim"; uscrim.id = "uscrim"; uscrim.hidden = true;
+  uscrim.innerHTML = `<aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="utitle">
+    <div class="drawer-head"><h2 id="utitle">ユーザー</h2><button class="icon-btn" id="uclose" type="button" aria-label="とじる">×</button></div>
+    <div class="drawer-body">
+      <section class="fsec"><h3>だれが れんしゅうする?</h3><div class="ulist" id="ulist" role="group" aria-label="ユーザーを えらぶ"></div></section>
+      <p class="set-msg" id="uMsg" aria-live="polite"></p>
+      <section class="fsec"><h3>ユーザーを ふやす</h3>
+        <form class="uform" id="uaddForm"><input id="uaddName" maxlength="12" autocomplete="off" placeholder="なまえ" aria-label="あたらしい ユーザーの なまえ"><button class="pbtn primary" type="submit">ふやす</button></form></section>
+      <section class="fsec"><h3 id="ucurTitle"></h3>
+        <form class="uform" id="urenForm"><input id="urenName" maxlength="12" autocomplete="off" aria-label="なまえ"><button class="pbtn" type="submit">なまえを かえる</button></form>
+        <button class="pbtn" type="button" id="udel">この ユーザーを けす</button>
+        <div class="import-box" id="udelBox" hidden>
+          <p class="set-note" id="udelInfo"></p>
+          <div class="set-actions"><button class="pbtn danger" type="button" id="udelYes">けす</button><button class="pbtn" type="button" id="udelNo">やめる</button></div>
+        </div></section>
+      <section class="fsec"><h3>きろく(CSV)</h3>
+        <p class="set-note" id="uSummary"></p>
+        <div class="set-actions">
+          <button class="pbtn primary" type="button" id="ucsvOut">CSVで かきだす</button>
+          <button class="pbtn" type="button" id="ucsvIn">CSVを よみこむ</button>
+          <input class="sr-only" type="file" id="ucsvFile" accept=".csv,text/csv" tabindex="-1">
+        </div>
+        <div class="import-box" id="uimpBox" hidden>
+          <p class="set-note" id="uimpInfo"></p>
+          <div class="set-actions">
+            <button class="pbtn primary" type="button" id="uimpMerge">いまの きろくに まぜる</button>
+            <button class="pbtn" type="button" id="uimpReplace">ぜんぶ おきかえる</button>
+            <button class="pbtn" type="button" id="uimpCancel">やめる</button>
+          </div>
+        </div></section>
+      <section class="fsec"><button class="pbtn" type="button" id="uSettings">⚙ せってい・きろく(JSON)</button></section>
+    </div></aside>`;
+  document.body.appendChild(uscrim);
+  const uMsg = (t, bad) => { $("uMsg").textContent = t; $("uMsg").className = "set-msg" + (bad ? " bad" : ""); };
+  const NAME_ERR = { empty: "なまえを いれてね", dup: "おなじ なまえの ユーザーが いるよ", max: "ユーザーは 10にんまで だよ", last: "さいごの ひとりは けせないよ" };
+  function renderUsers() {
+    $("userName").textContent = S.currentName;
+    $("ulist").innerHTML = S.list().map((x) =>
+      `<button class="ubtn-item" type="button" data-uid="${esc(x.id)}" aria-pressed="${x.id === S.current}"><span class="ck" aria-hidden="true">${x.id === S.current ? "✓" : ""}</span>${esc(x.name)}</button>`).join("");
+    $("ucurTitle").textContent = `${S.currentName}さんの なまえを かえる・けす`;
+    $("urenName").value = S.currentName;
+    $("udel").disabled = S.list().length <= 1;
+    const sm = DATA.summary(state());
+    $("uSummary").textContent = `${S.currentName}さん: れんしゅうした もじ ${sm.practiced}こ ・ みた ${sm.seen}こ ・ おぼえた ${sm.done}こ`;
+  }
+  /* ユーザーを かえたら、きろく・しるし・せっていを いれかえる */
+  function switched() {
+    loadUser();
+    Object.keys(marks).forEach((k) => delete marks[k]); Object.assign(marks, S.load("marks", {}));
+    update(); refreshSummary(); renderUsers();
+    $("udelBox").hidden = $("uimpBox").hidden = true; uIncoming = null;
+  }
+  $("userBtn").addEventListener("click", (e) => { uMsg(""); $("udelBox").hidden = $("uimpBox").hidden = true; renderUsers(); openDrawer(uscrim, e.currentTarget); });
+  wireDrawer(uscrim, $("uclose"));
+  $("ulist").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-uid]"); if (!b || b.dataset.uid === S.current) return;
+    S.switchTo(b.dataset.uid); switched(); uMsg(`${S.currentName}さんに かえたよ`);
+  });
+  $("uaddForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const r = S.add($("uaddName").value); if (!r.ok) return uMsg(NAME_ERR[r.error] || "ふやせませんでした", true);
+    $("uaddName").value = ""; S.switchTo(r.id); switched(); uMsg(`${S.currentName}さんを ふやして、きりかえたよ`);
+  });
+  $("urenForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const r = S.rename(S.current, $("urenName").value); if (!r.ok) return uMsg(NAME_ERR[r.error] || "かえられませんでした", true);
+    renderUsers(); uMsg("なまえを かえたよ");
+  });
+  $("udel").addEventListener("click", () => { $("udelInfo").textContent = `${S.currentName}さんの きろくも ぜんぶ きえます。ほんとうに けしますか?`; $("udelBox").hidden = false; $("udelNo").focus(); });
+  $("udelNo").addEventListener("click", () => { $("udelBox").hidden = true; $("udel").focus(); });
+  $("udelYes").addEventListener("click", () => {
+    const name = S.currentName, r = S.remove(S.current); if (!r.ok) return uMsg(NAME_ERR[r.error] || "けせませんでした", true);
+    switched(); uMsg(`${name}さんを けしたよ。いまは ${S.currentName}さん`); $("uclose").focus();
+  });
+  $("ucsvOut").addEventListener("click", () => {
+    const name = download(DATA.toCSV(state(), KANJI.map((d) => d.k)), "text/csv;charset=utf-8", "csv");
+    uMsg(`「${name}」を かきだしたよ`);
+  });
+  let uIncoming = null;
+  $("ucsvIn").addEventListener("click", () => $("ucsvFile").click());
+  $("ucsvFile").addEventListener("change", (e) => {
+    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+    if (f.size > 2e6) return uMsg("ファイルが おおきすぎて よみこめません", true);
+    const rd = new FileReader();
+    rd.onload = () => {
+      const r = DATA.parseCSV(String(rd.result));
+      if (!r.ok) { uIncoming = null; $("uimpBox").hidden = true; return uMsg("この CSV は よみこめませんでした。カクーで かきだした CSV(UTF-8)を えらんでね", true); }
+      const ok = new Set(KANJI.map((d) => d.k));   /* カクーに ない もじは すてる */
+      Object.keys(r.data.records).forEach((k) => { if (!ok.has(k)) delete r.data.records[k]; });
+      Object.keys(r.data.marks).forEach((k) => { if (!ok.has(k)) delete r.data.marks[k]; });
+      uIncoming = r.data; const sm = DATA.summary(uIncoming);
+      $("uimpInfo").textContent = `${S.currentName}さんに よみこみます。ファイルの なかみ: れんしゅうした もじ ${sm.practiced}こ ・ みた ${sm.seen}こ ・ おぼえた ${sm.done}こ。どうしますか?`;
+      $("uimpBox").hidden = false; uMsg("");
+    };
+    rd.onerror = () => uMsg("ファイルを よめませんでした", true);
+    rd.readAsText(f);
+  });
+  $("uimpMerge").addEventListener("click", () => { if (!uIncoming) return; applyData(DATA.merge(state(), uIncoming)); $("uimpBox").hidden = true; uIncoming = null; renderUsers(); uMsg("まぜて よみこんだよ"); });
+  $("uimpReplace").addEventListener("click", () => { if (!uIncoming) return; applyData({ settings, records: uIncoming.records, marks: uIncoming.marks }); $("uimpBox").hidden = true; uIncoming = null; renderUsers(); uMsg("おきかえて よみこんだよ"); });
+  $("uimpCancel").addEventListener("click", () => { uIncoming = null; $("uimpBox").hidden = true; uMsg("よみこみを やめたよ"); });
+  $("uSettings").addEventListener("click", () => { closeDrawer(uscrim); openSettings(); });
+  renderUsers();
 
   window.KakuuPractice = { get settings() { return settings; }, get records() { return records; } };   /* テスト用 */
 })();
