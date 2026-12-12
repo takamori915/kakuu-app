@@ -32,16 +32,16 @@
   const modes = document.createElement("div");
   modes.className = "modes"; modes.hidden = true;
   modes.setAttribute("role", "group"); modes.setAttribute("aria-label", "どうがと れんしゅう");
-  modes.innerHTML = `<button class="chip" type="button" data-mode="video" aria-pressed="true">どうが</button>
-    <button class="chip" type="button" data-mode="practice" aria-pressed="false">れんしゅう</button>`;
+  modes.innerHTML = `<button class="seg" type="button" data-mode="video" aria-pressed="true">どうが</button>
+    <button class="seg" type="button" data-mode="practice" aria-pressed="false">れんしゅう</button>`;
   videoBox.before(modes);
 
   const panel = document.createElement("div");
   panel.className = "prac-panel"; panel.id = "practice"; panel.hidden = true;
   panel.innerHTML = `
     <div class="stages" role="group" aria-label="れんしゅうの だんかい">
-      <button class="chip" type="button" data-stage="1" aria-pressed="true">① なぞる</button>
-      <button class="chip" type="button" data-stage="2" aria-pressed="false">② みないで かく</button>
+      <button class="seg" type="button" data-stage="1" aria-pressed="true">① なぞる</button>
+      <button class="seg" type="button" data-stage="2" aria-pressed="false">② みないで かく</button>
     </div>
     <div class="pad-wrap"><canvas class="pad" id="pad" width="900" height="900" tabindex="0"
       role="img" aria-label="かく ところ。ゆびか マウスで かきます"></canvas></div>
