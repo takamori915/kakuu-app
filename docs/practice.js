@@ -299,6 +299,7 @@
   /* ---------- 本体との連携 ---------- */
   document.addEventListener("kakuu:show", (e) => {
     cur = e.detail.d;
+    P.stage = 1;   /* 字や しゅるいが かわったら「① なぞる」から */
     modes.hidden = !(STROKES && STROKES[cur.k]);
     buildSayRow();
     if (mode === "practice" && !modes.hidden) setMode("practice"); else setMode("video");
