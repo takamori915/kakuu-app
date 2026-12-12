@@ -40,8 +40,8 @@
   panel.className = "prac-panel"; panel.id = "practice"; panel.hidden = true;
   panel.innerHTML = `
     <div class="stages" role="group" aria-label="れんしゅうの だんかい">
-      <button class="seg" type="button" data-stage="1" aria-pressed="true">① なぞる</button>
-      <button class="seg" type="button" data-stage="2" aria-pressed="false">② みないで かく</button>
+      <button class="chip" type="button" data-stage="1" aria-pressed="true">① なぞる</button>
+      <button class="chip" type="button" data-stage="2" aria-pressed="false">② みないで かく</button>
     </div>
     <div class="pad-wrap"><canvas class="pad" id="pad" width="900" height="900" tabindex="0"
       role="img" aria-label="かく ところ。ゆびか マウスで かきます"></canvas></div>
