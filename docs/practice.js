@@ -206,7 +206,8 @@
   });
   $("pDone").addEventListener("click", () => {
     if (!cur) return;
-    marks[cur.k] = "done"; saveMarks(); update(); $("pDone").hidden = true; say_("「おぼえた」に したよ!", "good");
+    marks[cur.k] = "done"; saveMarks(); update();
+    closeDialog();   /* おぼえたら 一覧に もどる */
   });
 
   /* ---------- どうが / れんしゅう の切りかえ ---------- */
