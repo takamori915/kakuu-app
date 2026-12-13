@@ -5,9 +5,15 @@ import json
 import gen
 import allspecs
 import alpha_data
+import glob, os, re
+import build_kanji
 
 out = {}
-for spec in list(gen.SPECS.values()) + list(allspecs.all_specs().values()) + list(alpha_data.specs().values()):
+# KanjiVG の漢字(tools/kanji_info/kvg_g<学年>.json)
+kvg_specs = []
+for fn in sorted(glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kanji_info', 'kvg_g*.json'))):
+    kvg_specs += list(build_kanji.load_specs(int(re.search(r'g(\d+)', os.path.basename(fn)).group(1))).values())
+for spec in list(gen.SPECS.values()) + list(allspecs.all_specs().values()) + list(alpha_data.specs().values()) + kvg_specs:
     ch = spec.get('glyph') and spec['ch'] or spec['ch']
     out[ch] = {
         'paths': [[[round(x), round(y)] for x, y in p] for p in spec['paths']],
