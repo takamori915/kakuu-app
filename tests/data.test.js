@@ -53,7 +53,7 @@ test("回数が同じときは、新しい日付を残す", () => {
 
 test("summary", () => {
   const s = D.summary({ records: { 雨: rec(2), 水: rec(0) }, marks: { 雨: "done", 水: "practice", 大: "practice" } });
-  assert.deepStrictEqual(s, { practiced: 1, seen: 2, done: 1 });
+  assert.deepStrictEqual(s, { practiced: 1, seen: 2, done: 1, tests: 0 });
 });
 
 test("CSV: かきだして そのまま よみこめる(BOM つき、まちがえた画は 1から)", () => {

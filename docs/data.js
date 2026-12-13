@@ -8,6 +8,8 @@
   const MARKS = ["practice", "done"];
   const int = (v) => (Number.isFinite(v) && v >= 0 ? Math.min(Math.floor(v), 1e6) : 0);
   const isDate = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
+  /* テストの けっかは exam.js で たしかめる(ブラウザでは data.js より まえに よみこむ) */
+  const EXAM = typeof module === "object" && module.exports ? require("./exam.js") : self.KakuuExam;
 
   function cleanSettings(s) {
     s = s && typeof s === "object" ? s : {};
@@ -39,7 +41,8 @@
 
   function makeExport(state, now = new Date()) {
     return { app: "kakuu", version: VERSION, exportedAt: now.toISOString(),
-      settings: cleanSettings(state.settings), records: cleanRecords(state.records), marks: cleanMarks(state.marks) };
+      settings: cleanSettings(state.settings), records: cleanRecords(state.records), marks: cleanMarks(state.marks),
+      tests: EXAM.cleanResults(state.tests) };
   }
   /* 読み込んだ中身をたしかめる。だめなら { ok:false, error } */
   function parse(text) {
@@ -49,10 +52,10 @@
     if (obj.version !== VERSION) return { ok: false, error: "version" };
     if (typeof obj.records !== "object" || obj.records === null) return { ok: false, error: "records" };
     return { ok: true, data: { settings: cleanSettings(obj.settings), records: cleanRecords(obj.records),
-      marks: cleanMarks(obj.marks), exportedAt: typeof obj.exportedAt === "string" ? obj.exportedAt : "" } };
+      marks: cleanMarks(obj.marks), tests: EXAM.cleanResults(obj.tests), exportedAt: typeof obj.exportedAt === "string" ? obj.exportedAt : "" } };
   }
   const better = (a, b) => (a.practice !== b.practice ? (a.practice > b.practice ? a : b) : (a.lastDate >= b.lastDate ? a : b));
-  /* まぜる: 同じ漢字は、れんしゅうの回数が多いほうを残す。しるしは「おぼえた」を優先 */
+  /* まぜる: 同じ漢字は、れんしゅうの回数が多いほうを残す。しるしは「おぼえた」を優先。テストは 両方を あわせる */
   function merge(cur, inc) {
     const records = Object.assign({}, cleanRecords(cur.records));
     const incR = cleanRecords(inc.records);
@@ -60,7 +63,7 @@
     const marks = Object.assign({}, cleanMarks(cur.marks));
     const incM = cleanMarks(inc.marks);
     Object.keys(incM).forEach((k) => { if (marks[k] !== "done") marks[k] = incM[k]; });
-    return { settings: cleanSettings(cur.settings), records, marks };
+    return { settings: cleanSettings(cur.settings), records, marks, tests: EXAM.mergeResults(cur.tests, inc.tests) };
   }
 
   /* ---------- CSV(Excel で ひらけるように BOM つき UTF-8) ---------- */
@@ -121,7 +124,8 @@
   function summary(data) {
     const rec = Object.keys(data.records).filter((k) => data.records[k].practice > 0).length;
     const m = Object.values(data.marks);
-    return { practiced: rec, seen: m.filter((v) => v === "practice").length, done: m.filter((v) => v === "done").length };
+    return { practiced: rec, seen: m.filter((v) => v === "practice").length, done: m.filter((v) => v === "done").length,
+      tests: EXAM.cleanResults(data.tests).length };
   }
   return { VERSION, DEFAULT_SETTINGS, cleanSettings, cleanRecord, makeExport, parse, merge, summary, toCSV, parseCSV };
 });

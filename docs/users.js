@@ -12,7 +12,7 @@
 })(typeof self !== "undefined" ? self : this, function () {
   const UKEY = "kakuu-users";
   const MAX_USERS = 10, MAX_NAME = 12;
-  const KINDS = ["settings", "records", "marks"];
+  const KINDS = ["settings", "records", "marks", "tests"];
   /* まえの版の保存場所(ひとりぶん)。はじめて開いたときに ユーザー1 へ うつす。古いほうは消さない */
   const OLD = { settings: "kakuu-settings", records: "kakuu-records", marks: "kanji-marks" };
   const key = (id, kind) => `kakuu-${kind}@${id}`;
@@ -46,7 +46,7 @@
     let u = cleanUsers(json(get(UKEY)));
     if (!u) {
       u = { current: "u1", list: [{ id: "u1", name: "ユーザー1" }] };
-      KINDS.forEach((kind) => { const v = get(OLD[kind]); if (v !== null && get(key("u1", kind)) === null) put(key("u1", kind), v); });
+      KINDS.forEach((kind) => { if (!OLD[kind]) return; const v = get(OLD[kind]); if (v !== null && get(key("u1", kind)) === null) put(key("u1", kind), v); });
     }
     const persist = () => put(UKEY, JSON.stringify(u));
     persist();
