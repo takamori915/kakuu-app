@@ -67,3 +67,10 @@
 .uform input { flex: 1; min-width: 0; height: 46px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--card); padding: 0 12px; font-size: 16px; }
 .uform .pbtn { flex: none; }
 .pbtn.danger { background: #c2410c; border-color: #c2410c; color: #fff; }
+
+/* ③ きく: かいた 字を どうがと おなじ ばしょに ちいさく */
+.listen-pic { width: 100%; aspect-ratio: 16 / 9; position: relative; background: var(--card); }
+.listen-pic[hidden], .done-row[hidden] { display: none; }
+.listen-pic img { position: absolute; top: 0; left: 50%; transform: translateX(-50%); height: 100%; width: auto; aspect-ratio: 1; border: 1.5px solid var(--guide); border-radius: 10px; }
+.done-row { display: flex; justify-content: center; padding-top: 4px; }
+.done-row .pbtn { min-width: 60%; }

@@ -42,7 +42,7 @@
     <div class="stages" role="group" aria-label="れんしゅうの だんかい">
       <button class="chip" type="button" data-stage="1" aria-pressed="true">① なぞる</button>
       <button class="chip" type="button" data-stage="2" aria-pressed="false">② みないで かく</button>
-      <button class="chip" type="button" data-stage="listen" aria-pressed="false">🔊 きく</button>
+      <button class="chip" type="button" data-stage="listen" aria-pressed="false">③ きく</button>
     </div>
     <div class="write" id="pWrite">
     <div class="pad-wrap"><canvas class="pad" id="pad" width="900" height="900" tabindex="0"
@@ -53,9 +53,10 @@
       <button class="pbtn" type="button" id="pHint" hidden>💡 ヒント</button>
       <button class="pbtn" type="button" id="pReset">やりなおす</button>
       <button class="pbtn primary" type="button" id="pNext" hidden></button>
-      <button class="pbtn" type="button" id="pDone" hidden>おぼえた</button>
+      <button class="pbtn primary" type="button" id="pListen" hidden>③ きく →</button>
     </div>
-    </div>`;
+    </div>
+    <div class="listen-pic" id="pPicBox" hidden><img id="pPic" alt="かいた もじ"></div>`;
   videoBox.after(panel);
 
   const sayRow = document.createElement("div");
@@ -80,7 +81,7 @@
       finished: false, peeks: 0, hints: 0, wrong: {}, saved: false });
     listen = false; applyView();
     $("pPeek").hidden = $("pHint").hidden = P.stage !== 2;
-    $("pNext").hidden = true; $("pDone").hidden = true;
+    $("pNext").hidden = true; $("pListen").hidden = true;
     say_(P.stage === 1 ? "① の まるから、うすい せんを なぞってね" : "みほんを けしたよ。おもいだして かいてみよう");
     draw();
   }
@@ -183,19 +184,34 @@
     }
     if (P.stage === 1) {
       say_("できた! つぎは みないで かいてみよう", "good");
-      $("pNext").textContent = "② みないで かく →"; $("pNext").hidden = false; $("pNext").dataset.go = "2";
+      $("pNext").textContent = "② みないで かく →"; $("pNext").hidden = false; $("pNext").dataset.go = "2"; $("pNext").classList.add("primary");
     } else {
       say_(P.peeks === 0 && P.hints === 0 ? "ひとりで かけた! すごい! あおい せんが おてほんだよ" : "できた! あおい せんが おてほんだよ。くらべてみよう", "good");
-      $("pNext").textContent = "もういちど"; $("pNext").hidden = false; $("pNext").dataset.go = "again";
-      $("pDone").hidden = false;
+      $("pNext").textContent = "もういちど"; $("pNext").hidden = false; $("pNext").dataset.go = "again"; $("pNext").classList.remove("primary");
+      $("pListen").hidden = false;
     }
     draw();
+    if (P.stage === 2 && cur) snap = { k: cur.k, url: pad.toDataURL("image/png") };   /* ③ きく で ちいさく みせる */
+  }
+  /* ② で かいた 字(なければ おてほん)を ③ で みせる */
+  let snap = null;
+  function modelPic() {
+    const c = document.createElement("canvas"); c.width = c.height = 600;
+    const g = c.getContext("2d"), card = col("--card", "#fff"), guide = col("--guide", "#b5d9ee"), ink = col("--ink", "#1b2230");
+    g.fillStyle = card; g.fillRect(0, 0, 600, 600);
+    g.strokeStyle = guide; g.lineWidth = 2; g.setLineDash([10, 8]);
+    g.beginPath(); g.moveTo(300, 0); g.lineTo(300, 600); g.moveTo(0, 300); g.lineTo(600, 300); g.stroke(); g.setLineDash([]);
+    g.strokeStyle = ink; g.lineWidth = 24; g.lineCap = g.lineJoin = "round";
+    (cur && STROKES && STROKES[cur.k] ? STROKES[cur.k].paths : []).forEach((pts) => {
+      g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke();
+    });
+    return c.toDataURL("image/png");
   }
 
   /* ---------- ボタン ---------- */
   panel.addEventListener("click", (e) => {
     const st = e.target.closest("[data-stage]"); if (!st) return;
-    if (st.dataset.stage === "listen") { listen = true; P.drawing = null; applyView(); return; }
+    if (st.dataset.stage === "listen") return openListen();
     resetPractice(Number(st.dataset.stage));
   });
   /* れんしゅう中は、よみ・いみを「🔊 きく」の ときだけ だす(かく ときは スクロール させない) */
@@ -204,9 +220,21 @@
     panel.querySelectorAll("[data-stage]").forEach((b) => b.setAttribute("aria-pressed",
       String(listen ? b.dataset.stage === "listen" : Number(b.dataset.stage) === P.stage)));
     $("pWrite").hidden = prac && listen;
+    $("pPicBox").hidden = doneRow.hidden = !(prac && listen);
     sheetBody.hidden = prac && !listen;
     if (!(prac && listen)) stopQuiz();
   }
+  function openListen() {
+    listen = true; P.drawing = null;
+    $("pPic").src = snap && cur && snap.k === cur.k ? snap.url : modelPic();
+    applyView();
+  }
+  /* ③ きく の いちばん したの「おぼえた」 */
+  const doneRow = document.createElement("div");
+  doneRow.className = "done-row"; doneRow.hidden = true;
+  doneRow.innerHTML = `<button class="pbtn primary" type="button" id="pDone">おぼえた</button>`;
+  sheetBody.appendChild(doneRow);
+  $("pListen").addEventListener("click", openListen);
   $("pReset").addEventListener("click", () => resetPractice());
   $("pNext").addEventListener("click", (e) => { const g = e.currentTarget.dataset.go; resetPractice(g === "2" ? 2 : P.stage); });
   $("pPeek").addEventListener("click", () => {
