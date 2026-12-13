@@ -1,20 +1,27 @@
 /* れんしゅう(なぞる/みないで かく)・よみあげ・せってい */
-.modes { display: flex; gap: 8px; padding: 0 18px 10px; }
-.modes .chip { height: 42px; min-width: 96px; font-weight: 700; }
+/* どうが / れんしゅう・① / ② は、一覧の タブと おなじ 形で 横いっぱいに ならべる */
+.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 18px 10px; }
+.seg { min-height: 48px; padding: 4px 8px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); font-size: 16px; font-weight: 700; line-height: 1.2; }
+.seg[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 .modes[hidden], .prac-panel[hidden], .say-row[hidden], .video-box[hidden], .speed[hidden] { display: none; }
 
 .prac-panel { padding: 0 18px 4px; display: grid; gap: 10px; justify-items: center; }
-.stages { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
-.stages .chip { height: 40px; }
-.pad-wrap { width: min(100%, 440px); aspect-ratio: 1; position: relative; }
+/* ① / ② は ほかの きりかえと おなじ あおい チップ(しろい ボタンは きのうの きりかえ) */
+.stages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; width: 100%; }
+.stages .chip { height: 44px; padding: 0 6px; font-weight: 700; font-size: 14px; }
+.write { display: grid; gap: 8px; justify-items: center; width: 100%; }
+.write[hidden], .sheet-body[hidden] { display: none; }
+/* かく わくは 画面の たかさに あわせて ちいさく し、ボタンまで 1画面に おさめる */
+.pad-wrap { width: min(100%, 440px, calc(100vh - 360px)); width: min(100%, 440px, calc(100dvh - 360px)); min-width: 180px; aspect-ratio: 1; position: relative; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 .pad { width: 100%; height: 100%; display: block; border: 1.5px solid var(--guide); border-radius: 10px; touch-action: none; background: var(--card); cursor: crosshair; }
 .pad:focus-visible { outline: 3px solid var(--accent); }
-.pmsg { margin: 0; min-height: 3.2em; width: min(100%, 440px); text-align: center; font-size: 17px; font-weight: 700; line-height: 1.5; display: grid; place-items: center; }
+.pmsg { margin: 0; min-height: 2.8em; width: min(100%, 440px); text-align: center; font-size: 16px; font-weight: 700; line-height: 1.45; display: grid; place-items: center; text-wrap: balance; }
 .pmsg.good { color: var(--ok); }
 .pmsg.warn { color: #c2410c; }
 :root[data-theme="dark"] .pmsg.warn { color: #fdba74; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pmsg.warn { color: #fdba74; } }
-.pbtns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; width: min(100%, 440px); }
+.pbtns { display: flex; gap: 6px; flex-wrap: nowrap; justify-content: center; width: min(100%, 440px); }
+.pbtns .pbtn { flex: 1 1 0; min-width: 0; padding: 0 6px; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pbtn { min-height: 46px; padding: 0 16px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--card); font-weight: 700; }
 .pbtn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 :root[data-theme="dark"] .pbtn.primary { color: #08141c; }
@@ -50,3 +57,20 @@
 .import-box { border: 1.5px solid var(--line); border-radius: 12px; padding: 12px; display: grid; gap: 8px; background: var(--accent-soft); }
 .import-box[hidden] { display: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ユーザーの メニュー */
+.ulist { display: grid; gap: 6px; }
+.ubtn-item { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 14px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--card); font-weight: 700; font-size: 16px; text-align: left; }
+.ubtn-item[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.ubtn-item .ck { width: 1.2em; flex: none; }
+.uform { display: flex; gap: 8px; }
+.uform input { flex: 1; min-width: 0; height: 46px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--card); padding: 0 12px; font-size: 16px; }
+.uform .pbtn { flex: none; }
+.pbtn.danger { background: #c2410c; border-color: #c2410c; color: #fff; }
+
+/* ③ きく: かいた 字を どうがと おなじ ばしょに ちいさく */
+.listen-pic { width: 100%; aspect-ratio: 16 / 9; position: relative; background: var(--card); }
+.listen-pic[hidden], .done-row[hidden] { display: none; }
+.listen-pic img { position: absolute; top: 0; left: 50%; transform: translateX(-50%); height: 100%; width: auto; aspect-ratio: 1; border: 1.5px solid var(--guide); border-radius: 10px; }
+.done-row { display: flex; justify-content: center; padding-top: 4px; }
+.done-row .pbtn { min-width: 60%; }
