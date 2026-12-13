@@ -54,3 +54,14 @@ test("こわれた 保存データは つかわない", () => {
   const s = U.create(fake({ "kakuu-users": '{"current":"x","list":[{"id":"../a","name":"x"},{"id":"u3","name":""}]}' }));
   assert.deepStrictEqual(s.list(), [{ id: "u1", name: "ユーザー1" }]);
 });
+
+test("テストの けっかも ユーザーごと。ユーザーを けすと きえる", () => {
+  const st = fake(), s = U.create(st);
+  s.save("tests", { list: [1] });
+  const r = s.add("たろう"); s.switchTo(r.id);
+  assert.deepStrictEqual(s.load("tests", { list: [] }), { list: [] });
+  s.remove(r.id);
+  s.switchTo("u1");
+  assert.deepStrictEqual(s.load("tests", {}), { list: [1] });
+  assert.strictEqual(st.getItem(U.key(r.id, "tests")), null);
+});

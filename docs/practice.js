@@ -387,10 +387,13 @@
   foot.appendChild(openBtn);
 
   const setMsg = (t, bad) => { $("setMsg").textContent = t; $("setMsg").className = "set-msg" + (bad ? " bad" : ""); };
-  const state = () => ({ settings, records, marks });
+  const EXAM = window.KakuuExam;
+  const loadTests = () => EXAM.cleanResults(S.load("tests", { list: [] }));
+  const saveTests = (list) => S.save("tests", { list: EXAM.cleanResults(list) });
+  const state = () => ({ settings, records, marks, tests: loadTests() });
   function refreshSummary() {
     const s = DATA.summary(state());
-    $("setSummary").textContent = `${S.currentName}さん: れんしゅうした もじ ${s.practiced}こ ・ みた ${s.seen}こ ・ おぼえた ${s.done}こ`;
+    $("setSummary").textContent = `${S.currentName}さん: れんしゅうした もじ ${s.practiced}こ ・ みた ${s.seen}こ ・ おぼえた ${s.done}こ ・ テスト ${s.tests}かい`;
   }
   function openSettings() {
     $("setPeek").value = String(settings.peekSeconds); $("setLevel").value = settings.strictness; $("setSpeech").checked = settings.speech;
@@ -428,7 +431,7 @@
       const r = DATA.parse(String(rd.result));
       if (!r.ok) { incoming = null; $("importBox").hidden = true; return setMsg("このファイルは よみこめませんでした。カクーで かきだした ファイルを えらんでね", true); }
       incoming = r.data; const s = DATA.summary(incoming);
-      $("importInfo").textContent = `ファイルの なかみ: れんしゅうした もじ ${s.practiced}こ ・ みた ${s.seen}こ ・ おぼえた ${s.done}こ。どうしますか?`;
+      $("importInfo").textContent = `ファイルの なかみ: れんしゅうした もじ ${s.practiced}こ ・ みた ${s.seen}こ ・ おぼえた ${s.done}こ ・ テスト ${s.tests}かい。どうしますか?`;
       $("importBox").hidden = false; setMsg("");
     };
     rd.onerror = () => setMsg("ファイルを よめませんでした", true);
@@ -436,6 +439,7 @@
   });
   function applyData(next) {
     settings = next.settings; records = next.records;
+    if (next.tests) saveTests(next.tests);   /* CSV には テストが ないので、そのときは いまの まま */
     Object.keys(marks).forEach((k) => delete marks[k]); Object.assign(marks, next.marks);
     saveSettings(); saveRecords(); saveMarks(); update(); refreshSummary();
     $("setPeek").value = String(settings.peekSeconds); $("setLevel").value = settings.strictness; $("setSpeech").checked = settings.speech;
@@ -550,5 +554,7 @@
   $("uSettings").addEventListener("click", () => { closeDrawer(uscrim); openSettings(); });
   renderUsers();
 
-  window.KakuuPractice = { get settings() { return settings; }, get records() { return records; } };   /* テスト用 */
+  /* テスト(exam-ui.js)からも つかう */
+  window.KakuuPractice = { get settings() { return settings; }, get records() { return records; }, get strokes() { return STROKES; },
+    say, stopSpeech: stopQuiz, download, loadTests, saveTests, canSpeak: () => !!(canSpeak && settings.speech) };
 })();
