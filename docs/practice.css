@@ -81,6 +81,7 @@
 #exResult .set-actions .pbtn:first-child { flex-basis: 100%; }
 .sheet.exam { width: min(560px, 100%); }
 .ex-sec { display: grid; gap: 8px; }
+.ex-sec[hidden] { display: none; }
 .ex-sec h3 { margin: 0; font-size: 15px; }
 .ex-sec .chip { height: 44px; padding: 0 14px; font-weight: 700; }
 .chip:disabled { opacity: .4; cursor: default; }

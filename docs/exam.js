@@ -19,20 +19,29 @@
     if (!items.length) return 0;
     return Math.round(items.filter((x) => x.ok).length / items.length * 100);
   }
-  function makeResult({ cat, items, now = new Date() }) {
+  /* がくねん(かんじの 1〜6ねん)。ほかは null */
+  const cleanGrade = (cat, g) => cat === "kanji" && Number.isInteger(g) && g >= 1 && g <= 6 ? g : null;
+  function makeResult({ cat, grade = null, items, now = new Date() }) {
     const its = items.filter((x) => x && isKey(x.k)).map((x) => ({ k: x.k, ok: !!x.ok }));
-    return { at: now.toISOString(), date: ymd(now), time: hm(now), cat: CATS.includes(cat) ? cat : "mix", score: score(its), items: its };
+    const c = CATS.includes(cat) ? cat : "mix", r = { at: now.toISOString(), date: ymd(now), time: hm(now), cat: c, score: score(its), items: its };
+    const g = cleanGrade(c, grade); if (g) r.grade = g;
+    return r;
   }
+  /* きろくの なまえ(れい: かんじ 3ねん) */
+  const catLabel = (r) => (CAT_JA[r.cat] || "いろいろ") + (r.grade ? ` ${r.grade}ねん` : "");
 
   /* ---------- 保存した けっかを たしかめる ---------- */
   function cleanResult(r) {
     if (!r || typeof r !== "object" || !Array.isArray(r.items)) return null;
     const items = r.items.filter((x) => x && isKey(x.k)).slice(0, 50).map((x) => ({ k: x.k, ok: x.ok === true }));
     if (!items.length || typeof r.at !== "string" || Number.isNaN(Date.parse(r.at))) return null;
-    return { at: new Date(r.at).toISOString(),
+    const cat = CATS.includes(r.cat) ? r.cat : "mix";
+    const out = { at: new Date(r.at).toISOString(),
       date: typeof r.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(r.date) ? r.date : r.at.slice(0, 10),
       time: typeof r.time === "string" && /^\d{2}:\d{2}$/.test(r.time) ? r.time : "",
-      cat: CATS.includes(r.cat) ? r.cat : "mix", score: score(items), items };
+      cat, score: score(items), items };
+    const g = cleanGrade(cat, r.grade); if (g) out.grade = g;
+    return out;
   }
   /* ふるい じゅん に ならべ、おなじ ものは 1つに、あたらしい 100かいぶん だけ のこす */
   function cleanResults(list) {
@@ -104,11 +113,11 @@
   const CSV_HEAD = ["ひにち", "じかん", "しゅるい", "もんだいの かず", "てんすう", "◯の もじ", "×の もじ"];
   const cell = (v) => { const s = String(v); return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   function toCSV(results) {
-    const rows = cleanResults(results).map((r) => [r.date, r.time, CAT_JA[r.cat] || "いろいろ", r.items.length, r.score,
+    const rows = cleanResults(results).map((r) => [r.date, r.time, catLabel(r), r.items.length, r.score,
       r.items.filter((x) => x.ok).map((x) => x.k).join(" "), r.items.filter((x) => !x.ok).map((x) => x.k).join(" ")].map(cell).join(","));
     return "﻿" + [CSV_HEAD.join(","), ...rows].join("\r\n") + "\r\n";
   }
 
-  return { MAX_RESULTS, SIZES, CATS, CAT_JA, MAX_TRIES, score, makeResult, cleanResult, cleanResults, addResult, mergeResults,
+  return { MAX_RESULTS, SIZES, CATS, CAT_JA, MAX_TRIES, score, makeResult, catLabel, cleanResult, cleanResults, addResult, mergeResults,
     stats, weak, shuffle, pick, prompt, toCSV };
 });
