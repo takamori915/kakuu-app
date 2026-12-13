@@ -70,13 +70,16 @@
   let cur = null;             /* いま開いている字 */
   let mode = "video";
   let listen = false;         /* れんしゅうの「🔊 きく」: かく わくの かわりに よみ・いみを みせる */
-  const P = { stage: 1, strokes: [], done: new Set(), lines: [], n: 0, drawing: null, flash: null,
+  const P = { stage: 1, strokes: [], ends: [], done: new Set(), lines: [], n: 0, drawing: null, flash: null,
     ghostUntil: 0, hintUntil: 0, finished: false, peeks: 0, hints: 0, wrong: {}, saved: false };
   const now = () => performance.now();
 
   function resetPractice(stage) {
     P.stage = stage || P.stage;
     P.strokes = cur && STROKES && STROKES[cur.k] ? STROKES[cur.k].paths : [];
+    /* とめ・はね・はらい は 漢字だけ みる。画の せつめいの ことばで きめる */
+    const rows = cur && STROKES && STROKES[cur.k] && STROKES[cur.k].rows || [];
+    P.ends = /\p{Script=Han}/u.test(cur ? cur.k : "") ? P.strokes.map((_, i) => C.endKind(rows[i])) : [];
     Object.assign(P, { done: new Set(), lines: [], n: 0, drawing: null, flash: null, ghostUntil: 0, hintUntil: 0,
       finished: false, peeks: 0, hints: 0, wrong: {}, saved: false });
     listen = false; applyView();
@@ -130,17 +133,17 @@
   pad.addEventListener("pointerdown", (e) => {
     if (!P.strokes.length || P.finished || P.drawing) return;
     e.preventDefault(); pad.setPointerCapture(e.pointerId);
-    P.drawing = { id: e.pointerId, pts: [toPt(e)] }; draw();
+    P.drawing = { id: e.pointerId, pts: [toPt(e)], ts: [now()] }; draw();
   });
   pad.addEventListener("pointermove", (e) => {
     const d = P.drawing; if (!d || d.id !== e.pointerId) return;
     const p = toPt(e), q = d.pts[d.pts.length - 1];
-    if (Math.hypot(p[0] - q[0], p[1] - q[1]) > 2) { d.pts.push(p); draw(); }
+    if (Math.hypot(p[0] - q[0], p[1] - q[1]) > 2) { d.pts.push(p); d.ts.push(now()); draw(); }
   });
   const end = (e) => {
     const d = P.drawing; if (!d || d.id !== e.pointerId) return;
     P.drawing = null;
-    if (e.type !== "pointercancel") judge(d.pts);
+    if (e.type !== "pointercancel") judge(d.pts, d.ts, now());
     draw();
   };
   pad.addEventListener("pointerup", end);
@@ -152,13 +155,24 @@
   ["touchstart", "touchmove"].forEach((t) => padWrap.addEventListener(t, noScroll, { passive: false }));
   ["contextmenu", "selectstart", "dragstart"].forEach((t) => padWrap.addEventListener(t, (e) => e.preventDefault()));
 
-  function judge(pts) {
+  const END_TIP = { hane: "さいごは ぴょんと はねよう", harai: "さいごは すっと はらおう", tome: "さいごは ぴたっと とめよう" };
+  function judge(pts, ts, upTime) {
     if (!pts.length) return;
-    const r = C.judge(pts, P.strokes, P.n, P.done, settings.strictness);
+    let r = C.judge(pts, P.strokes, P.n, P.done, settings.strictness);
+    /* とめ・はね・はらい(ふつう=こえかけ だけ、きびしい=やりなおし) */
+    let endTip = "";
+    const endMode = (C.LEVELS[settings.strictness] || C.LEVELS.easy).end;
+    if (r.ok && endMode !== "off" && P.ends[P.n]) {
+      const e = C.checkEnd(pts, ts, upTime, P.strokes[P.n], P.ends[P.n]);
+      if (!e.ok) {
+        endTip = END_TIP[e.kind];
+        if (endMode === "fail") r = { ok: false, reason: "end", d: r.d };
+      }
+    }
     if (r.ok) {
       P.done.add(P.n); P.lines.push(pts); P.n++;
-      if (P.n >= P.strokes.length) return finish();
-      say_(r.shifted ? "かたちは ばっちり! いちが すこし ずれたよ" : PRAISE[P.n % PRAISE.length], "good");
+      if (P.n >= P.strokes.length) return finish(endTip);
+      say_(endTip ? `かけたね! ${endTip}` : r.shifted ? "かたちは ばっちり! いちが すこし ずれたよ" : PRAISE[P.n % PRAISE.length], endTip ? "warn" : "good");
       return;
     }
     P.wrong[P.n] = (P.wrong[P.n] || 0) + 1;
@@ -167,11 +181,13 @@
     if (r.reason === "order") { say_(`かきじゅんが ちがうよ。いまは ${P.n + 1}かくめ だよ`, "warn"); hint(); }
     else if (r.reason === "reverse") { say_("むきが ぎゃくだよ。まるの ほうから かいてね", "warn"); hint(); }
     else if (r.reason === "start") { say_("はじまりを まるの ちかくに してね", "warn"); hint(); }
+    else if (r.reason === "end") say_(`おしい! ${endTip}`, "warn");
     else if (r.reason === "short") say_("もうすこし ながく、ひとふでで かいてね", "warn");
     else say_("おしい! もういっかい", "warn");
   }
 
-  function finish() {
+  function finish(endTip) {
+    const tip = endTip ? `(${endTip})` : "";
     P.finished = true;
     $("pPeek").hidden = $("pHint").hidden = true;
     if (cur && !P.saved) {
@@ -183,10 +199,10 @@
       saveRecords(); refreshSummary();
     }
     if (P.stage === 1) {
-      say_("できた! つぎは みないで かいてみよう", "good");
+      say_("できた! つぎは みないで かいてみよう" + tip, "good");
       $("pNext").textContent = "② みないで かく →"; $("pNext").hidden = false; $("pNext").dataset.go = "2"; $("pNext").classList.add("primary");
     } else {
-      say_(P.peeks === 0 && P.hints === 0 ? "ひとりで かけた! すごい! あおい せんが おてほんだよ" : "できた! あおい せんが おてほんだよ。くらべてみよう", "good");
+      say_((P.peeks === 0 && P.hints === 0 ? "ひとりで かけた! すごい! あおい せんが おてほんだよ" : "できた! あおい せんが おてほんだよ。くらべてみよう") + tip, "good");
       $("pNext").textContent = "もういちど"; $("pNext").hidden = false; $("pNext").dataset.go = "again"; $("pNext").classList.remove("primary");
       $("pListen").hidden = false;
     }
