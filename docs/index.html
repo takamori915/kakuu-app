@@ -443,9 +443,11 @@ function renderTabs() {
 }
 function renderFilters() {
   const rows = ROWS.map((r) => r[0]).filter((r) => pool().some((d) => d.rows.includes(r)));
-  $("rows").parentElement.hidden = state.cat === "upper" || state.cat === "lower";
+  /* えらぶものが「ぜんぶ」しかない行は かくす(すうじの よみ・英語など) */
+  $("rows").parentElement.hidden = rows.length === 0;
   chipGroup($("rows"), [["", "ぜんぶ"], ...rows.map((r) => [r, r + "ぎょう"])], state.row || "", (v) => { state.row = v || null; update(); });
   const ss = [...new Set(pool().map((d) => d.strokes))].sort((a, b) => a - b);
+  $("strokes").parentElement.hidden = ss.length < 2;
   chipGroup($("strokes"), [["", "ぜんぶ"], ...ss.map((n) => [n, n + "かく"])], state.strokes || "", (v) => { state.strokes = v ? Number(v) : null; update(); });
   chipGroup($("status"), [["all", "ぜんぶ"], ["none", "まだ"], ["practice", "みた"], ["done", "おぼえた"]], state.status, (v) => { state.status = v; update(); });
 }
@@ -497,7 +499,8 @@ $("tabs").addEventListener("click", (e) => {
   $("q").value = "";
   try { history.replaceState(null, "", "#" + state.cat); } catch (err) { location.hash = state.cat; }
   update();
-  closeDrawer($("fscrim"));   /* しゅるいを えらんだら すぐ 一覧を みせる */
+  /* メニューは とじない。かきなおした ボタンに フォーカスを もどす */
+  const nb = $("tab-" + state.cat); if (nb) nb.focus();
 });
 window.addEventListener("hashchange", () => {
   const c = hashCat(); if (c && c !== state.cat) { Object.assign(state, { cat: c, q: "", row: null, strokes: null, status: "all" }); $("q").value = ""; update(); }
