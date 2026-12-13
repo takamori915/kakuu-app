@@ -6,9 +6,9 @@
 })(typeof self !== "undefined" ? self : this, function () {
   /* しきい値(600の空間で)。start=始点のずれ、shape=形のずれ(平均)、shift=位置がずれても許す大きさ */
   const LEVELS = {
-    easy:   { start: 125, shape: 70, shift: 80, dot: 110 },
-    normal: { start: 95,  shape: 52, shift: 55, dot: 85 },
-    strict: { start: 65,  shape: 38, shift: 0, dot: 60 },
+    easy:   { start: 125, shape: 70, shift: 80, dot: 110, end: "off" },
+    normal: { start: 95,  shape: 52, shift: 55, dot: 85, end: "warn" },
+    strict: { start: 65,  shape: 38, shift: 0, dot: 60, end: "fail" },
   };
   const N = 24;
 
@@ -90,5 +90,62 @@
     return here.ok ? { ok: false, reason: "shape", d: here.d } : here;
   }
 
-  return { LEVELS, resample, pathLength, evaluate, judge, meanDist };
+  /* ---------- とめ・はね・はらい ----------
+     画の せつめい(rows)の ことばから、おわりの しゅるいを きめる。
+     てん・ちょん は みない(null)。かな・英語には つかわない(よぶ がわで 漢字だけに する)。 */
+  function endKind(row) {
+    const t = String(row || "");
+    if (/てん|ちょん/.test(t)) return null;
+    if (/はね/.test(t)) return "hane";
+    if (/はら/.test(t)) return "harai";
+    return "tome";
+  }
+
+  /* 線を おわりから len だけ さかのぼった ところの 点の ばんごう */
+  function backIndex(p, len) {
+    let s = 0;
+    for (let i = p.length - 1; i > 0; i--) { s += dist(p[i - 1], p[i]); if (s >= len) return i - 1; }
+    return 0;
+  }
+  const angle = (v) => Math.atan2(v[1], v[0]);
+  function angleDiff(a, b) { let d = Math.abs(a - b) % (2 * Math.PI); return d > Math.PI ? 2 * Math.PI - d : d; }
+  const vec = (a, b) => [b[0] - a[0], b[1] - a[1]];
+
+  /* おわりかたを しらべる。
+     user=かいた点、times=点ごとの じこく(ms)、upTime=ゆびを はなした じこく、expected=見本の線、kind=hane/harai/tome
+     → { ok, kind, got }  got は じっさいの おわりかた(tome/harai/none) */
+  function checkEnd(user, times, upTime, expected, kind) {
+    const okRes = { ok: true, kind, got: kind };
+    if (!kind || user.length < 3) return okRes;
+    const ulen = pathLength(user), elen = pathLength(expected);
+    if (kind === "hane") {
+      /* 見本の さいごの はね(さいご 2/3 の ながさ)の むきと、かいた線の さいごの むきを くらべる */
+      const ek = backIndex(expected, Math.min(60, elen * 0.12));
+      const eDir = angle(vec(expected[ek], expected[expected.length - 1]));
+      const uk = backIndex(user, Math.min(40, Math.max(14, ulen * 0.06)));
+      const uDir = angle(vec(user[uk], user[user.length - 1]));
+      if (angleDiff(eDir, uDir) <= Math.PI / 3) return okRes;
+      return { ok: false, kind, got: "none" };
+    }
+    /* とめ・はらいは はやさで みる。じこくが なければ みない */
+    if (!times || times.length !== user.length) return okRes;
+    const T = (i) => times[i];
+    const tEnd = T(user.length - 1);
+    const dwell = Math.max(0, (upTime != null ? upTime : tEnd) - tEnd);   /* さいごに とまっていた じかん */
+    const tail = backIndex(user, Math.min(45, Math.max(15, ulen * 0.15)));
+    const tailLen = pathLength(user.slice(tail)), tailT = tEnd - T(tail);
+    const midA = backIndex(user, ulen * 0.8), midB = backIndex(user, ulen * 0.25);
+    const midLen = pathLength(user.slice(midA, midB + 1)), midT = T(midB) - T(midA);
+    if (!(midT > 0) || !(midLen > 0)) return okRes;
+    const midV = midLen / midT;
+    const endV = tailT > 0 ? tailLen / tailT : midV;
+    /* さいごが おそい か、とまってから はなした → とめ。はやいまま はなした → はらい */
+    const stopped = dwell >= 90 || endV < midV * 0.45;
+    const swept = dwell < 50 && endV >= midV * 0.8;
+    if (kind === "harai" && stopped) return { ok: false, kind, got: "tome" };
+    if (kind === "tome" && swept) return { ok: false, kind, got: "harai" };
+    return okRes;
+  }
+
+  return { LEVELS, resample, pathLength, evaluate, judge, meanDist, endKind, checkEnd };
 });
