@@ -42,7 +42,9 @@
     <div class="stages" role="group" aria-label="れんしゅうの だんかい">
       <button class="chip" type="button" data-stage="1" aria-pressed="true">① なぞる</button>
       <button class="chip" type="button" data-stage="2" aria-pressed="false">② みないで かく</button>
+      <button class="chip" type="button" data-stage="listen" aria-pressed="false">🔊 きく</button>
     </div>
+    <div class="write" id="pWrite">
     <div class="pad-wrap"><canvas class="pad" id="pad" width="900" height="900" tabindex="0"
       role="img" aria-label="かく ところ。ゆびか マウスで かきます"></canvas></div>
     <p class="pmsg" id="pmsg" aria-live="polite"></p>
@@ -51,7 +53,8 @@
       <button class="pbtn" type="button" id="pHint" hidden>💡 ヒント</button>
       <button class="pbtn" type="button" id="pReset">やりなおす</button>
       <button class="pbtn primary" type="button" id="pNext" hidden></button>
-      <button class="pbtn" type="button" id="pDone" hidden>おぼえた にする</button>
+      <button class="pbtn" type="button" id="pDone" hidden>おぼえた</button>
+    </div>
     </div>`;
   videoBox.after(panel);
 
@@ -65,6 +68,7 @@
   /* ---------- 練習の状態 ---------- */
   let cur = null;             /* いま開いている字 */
   let mode = "video";
+  let listen = false;         /* れんしゅうの「🔊 きく」: かく わくの かわりに よみ・いみを みせる */
   const P = { stage: 1, strokes: [], done: new Set(), lines: [], n: 0, drawing: null, flash: null,
     ghostUntil: 0, hintUntil: 0, finished: false, peeks: 0, hints: 0, wrong: {}, saved: false };
   const now = () => performance.now();
@@ -74,7 +78,7 @@
     P.strokes = cur && STROKES && STROKES[cur.k] ? STROKES[cur.k].paths : [];
     Object.assign(P, { done: new Set(), lines: [], n: 0, drawing: null, flash: null, ghostUntil: 0, hintUntil: 0,
       finished: false, peeks: 0, hints: 0, wrong: {}, saved: false });
-    panel.querySelectorAll("[data-stage]").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.stage) === P.stage)));
+    listen = false; applyView();
     $("pPeek").hidden = $("pHint").hidden = P.stage !== 2;
     $("pNext").hidden = true; $("pDone").hidden = true;
     say_(P.stage === 1 ? "① の まるから、うすい せんを なぞってね" : "みほんを けしたよ。おもいだして かいてみよう");
@@ -190,9 +194,19 @@
 
   /* ---------- ボタン ---------- */
   panel.addEventListener("click", (e) => {
-    const st = e.target.closest("[data-stage]");
-    if (st) return resetPractice(Number(st.dataset.stage));
+    const st = e.target.closest("[data-stage]"); if (!st) return;
+    if (st.dataset.stage === "listen") { listen = true; P.drawing = null; applyView(); return; }
+    resetPractice(Number(st.dataset.stage));
   });
+  /* れんしゅう中は、よみ・いみを「🔊 きく」の ときだけ だす(かく ときは スクロール させない) */
+  function applyView() {
+    const prac = mode === "practice";
+    panel.querySelectorAll("[data-stage]").forEach((b) => b.setAttribute("aria-pressed",
+      String(listen ? b.dataset.stage === "listen" : Number(b.dataset.stage) === P.stage)));
+    $("pWrite").hidden = prac && listen;
+    sheetBody.hidden = prac && !listen;
+    if (!(prac && listen)) stopQuiz();
+  }
   $("pReset").addEventListener("click", () => resetPractice());
   $("pNext").addEventListener("click", (e) => { const g = e.currentTarget.dataset.go; resetPractice(g === "2" ? 2 : P.stage); });
   $("pPeek").addEventListener("click", () => {
@@ -219,6 +233,7 @@
     panel.hidden = m !== "practice";
     const v = $("video");
     if (m === "practice") { v.pause(); resetPractice(); } else if (cur && v.src) v.play().catch(() => {});
+    applyView();
   }
   modes.addEventListener("click", (e) => { const b = e.target.closest("[data-mode]"); if (b) setMode(b.dataset.mode); });
   function applyAvailability() { if (cur) { modes.hidden = !(STROKES && STROKES[cur.k]); if (modes.hidden && mode === "practice") setMode("video"); } }
@@ -300,7 +315,7 @@
   /* ---------- 本体との連携 ---------- */
   document.addEventListener("kakuu:show", (e) => {
     cur = e.detail.d;
-    P.stage = 1;   /* 字や しゅるいが かわったら「① なぞる」から */
+    P.stage = 1; listen = false;   /* 字や しゅるいが かわったら「① なぞる」から */
     modes.hidden = !(STROKES && STROKES[cur.k]);
     buildSayRow();
     if (mode === "practice" && !modes.hidden) setMode("practice"); else setMode("video");
