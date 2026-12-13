@@ -33,7 +33,18 @@
 node --test tests/*.test.js
 ```
 
-### 新しい字を足すとき
+### 小学校の漢字(KanjiVG の線から作る)
+書き順の線は [KanjiVG](https://kanjivg.tagaini.net)(Ulrich Apel, CC BY-SA 3.0)を使っています。動画はフォントではなく、この線を手書き風に太らせて描きます(なぞる練習の線と同じ形)。
+
+1. KanjiVG を取ってくる: `git clone --depth 1 https://github.com/KanjiVG/kanjivg.git /tmp/ext/kvg/kanjivg`(別の場所なら環境変数 `KANJIVG`)
+2. `tools/kanji_info/g<学年>.py` に よみ・いみ・れい・ことば を書く
+3. `cd tools && python3 build_kanji.py <学年> data` … 線のデータ `kanji_info/kvg_g<学年>.json` と `docs/kanji/g<学年>.js` を作る
+4. `python3 build_kanji.py <学年> video 0 4` 〜 `3 4` を同時に動かす … 動画 `docs/videos/kj_<コード>.mp4`
+5. `python3 export_strokes.py` … `docs/strokes.json` を作りなおす
+6. `docs/index.html` に `<script src="kanji/g<学年>.js">` を足す
+7. 書き順の確認用の画像: `python3 kvg_check.py 出力.png 字字字…`
+
+### 新しい字を足すとき(手作りの線)
 1. `tools/kanji_more.py`(またはkana_data.py)に線のデータを足す
 2. `python3 tools/gen.py render <キー> docs/videos/<名前>.mp4` で動画を作る
 3. `cd tools && python3 export_strokes.py` で `docs/strokes.json` を作りなおす
