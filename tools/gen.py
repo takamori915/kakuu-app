@@ -156,7 +156,7 @@ def build_mono(spec):
 def build_maps(spec):
     if spec.get('mono'):
         return build_mono(spec)
-    f = ImageFont.truetype(spec.get('font', SERIF), spec.get('size', 520) * K, index=0)
+    f = ImageFont.truetype(spec.get('font', SERIF), spec.get('size', 520) * K, index=spec.get('font_index', 0))
     im = Image.new('L', (P, P), 0)
     ImageDraw.Draw(im).text((P / 2, P / 2), spec.get('glyph', spec['ch']), font=f, fill=255, anchor='mm')
     a = np.asarray(im, dtype=np.float32) / 255.0

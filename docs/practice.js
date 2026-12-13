@@ -21,7 +21,7 @@
 
   /* ---------- 線のデータ ---------- */
   let STROKES = null;
-  fetch("strokes.json").then((r) => (r.ok ? r.json() : Promise.reject())).then((j) => { STROKES = j; applyAvailability(); }).catch(() => { STROKES = null; });
+  fetch("strokes.json?v=20261213c").then((r) => (r.ok ? r.json() : Promise.reject())).then((j) => { STROKES = j; applyAvailability(); }).catch(() => { STROKES = null; });
 
   /* ---------- 画面の部品 ---------- */
   const sheetBody = document.querySelector(".sheet-body");
