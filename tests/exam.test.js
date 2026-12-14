@@ -88,3 +88,17 @@ test("きろくの ファイルに テストも はいる・まぜると あわ�
   assert.strictEqual(m.tests.length, 2);
   assert.strictEqual(D.merge({ records: {}, marks: {}, tests }, { records: {}, marks: {} }).tests.length, 1);
 });
+
+test("がくねんは かんじの 1〜6ねん だけ のこす・きろくの なまえに でる", () => {
+  const r = X.makeResult({ cat: "kanji", grade: 3, items: [{ k: "悪", ok: true }], now: at(5) });
+  assert.strictEqual(r.grade, 3);
+  assert.strictEqual(X.catLabel(r), "かんじ 3ねん");
+  assert.strictEqual(X.makeResult({ cat: "hiragana", grade: 2, items: [{ k: "あ", ok: true }] }).grade, undefined);
+  assert.strictEqual(X.makeResult({ cat: "kanji", grade: 9, items: [{ k: "雨", ok: true }] }).grade, undefined);
+  assert.strictEqual(X.catLabel(res(1, [{ k: "雨", ok: true }])), "かんじ");
+  const back = X.cleanResults([JSON.parse(JSON.stringify(r)), { ...res(2, [{ k: "雨", ok: true }]), grade: "3" }]);
+  assert.strictEqual(back.find((x) => x.at === r.at).grade, 3);
+  assert.strictEqual(back.find((x) => x.at !== r.at).grade, undefined);
+  const row = X.toCSV([r]).trim().split("\r\n")[1].split(",");
+  assert.strictEqual(row[2], "かんじ 3ねん");
+});

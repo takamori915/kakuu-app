@@ -20,6 +20,7 @@
 
     <div class="set-body" id="exSetup">
       <section class="ex-sec"><h3>もじの しゅるい</h3><div class="chips wrap" id="exCat" role="group" aria-label="もじの しゅるい"></div></section>
+      <section class="ex-sec" id="exGradeSec"><h3>がくねん</h3><div class="chips wrap" id="exGrade" role="group" aria-label="がくねん"></div></section>
       <section class="ex-sec"><h3>もんだいの かず</h3><div class="chips wrap" id="exSize" role="group" aria-label="もんだいの かず"></div></section>
       <section class="ex-sec"><h3>だす もじ</h3><div class="chips wrap" id="exFrom" role="group" aria-label="だす もじ"></div></section>
       <p class="set-msg" id="exSetupMsg" aria-live="polite"></p>
@@ -73,10 +74,10 @@
     `<button class="chip" type="button" data-${attr}="${esc(v)}" aria-pressed="${String(v) === String(cur)}"${off ? " disabled" : ""}>${esc(label)}</button>`).join("");
 
   /* ---------- えらぶ ---------- */
-  const opt = { cat: "kanji", size: 5, from: "all" };
-  const withStrokes = (cat) => KANJI.filter((d) => d.cat === cat && P.strokes && P.strokes[d.k]);
+  const opt = { cat: "kanji", grade: null, size: 5, from: "all" };
+  const withStrokes = (cat, grade) => KANJI.filter((d) => d.cat === cat && (!grade || d.grade === grade) && P.strokes && P.strokes[d.k]);
   function pool(from, cat) {
-    const all = withStrokes(cat).map((d) => d.k);
+    const all = withStrokes(cat, cat === "kanji" ? opt.grade : null).map((d) => d.k);
     if (from === "seen") return all.filter((k) => marks[k] === "practice" || marks[k] === "done");
     if (from === "weak") { const w = new Set(X.weak(P.loadTests()).map((t) => t.k)); return all.filter((k) => w.has(k)); }
     return all;
@@ -85,6 +86,10 @@
     const cats = X.CATS.filter((c) => withStrokes(c).length);
     if (!cats.includes(opt.cat)) opt.cat = cats[0] || "kanji";
     $("exCat").innerHTML = chips(cats.map((c) => [c, X.CAT_JA[c]]), opt.cat, "cat");
+    const gs = [...new Set(withStrokes(opt.cat).map((d) => d.grade).filter(Boolean))].sort((a, b) => a - b);
+    if (!gs.includes(opt.grade)) opt.grade = null;
+    $("exGradeSec").hidden = opt.cat !== "kanji" || gs.length < 2;
+    $("exGrade").innerHTML = chips([["", "ぜんぶ"], ...gs.map((g) => [g, `${g}ねん`])], opt.grade || "", "grade");
     $("exSize").innerHTML = chips(X.SIZES.map((n) => [n, `${n}もん`]), opt.size, "size");
     const n = { all: pool("all", opt.cat).length, seen: pool("seen", opt.cat).length, weak: pool("weak", opt.cat).length };
     if (!n[opt.from]) opt.from = "all";
@@ -93,20 +98,21 @@
     $("exSetupMsg").textContent = P.strokes ? "" : "じゅんびちゅう…すこし まってね";
   }
   $("exSetup").addEventListener("click", (e) => {
-    const b = e.target.closest("button[data-cat],button[data-size],button[data-from]"); if (!b || b.disabled) return;
+    const b = e.target.closest("button[data-cat],button[data-grade],button[data-size],button[data-from]"); if (!b || b.disabled) return;
     if (b.dataset.cat) { opt.cat = b.dataset.cat; opt.from = "all"; }
+    if (b.dataset.grade !== undefined) { opt.grade = b.dataset.grade ? Number(b.dataset.grade) : null; opt.from = "all"; }
     if (b.dataset.size) opt.size = Number(b.dataset.size);
     if (b.dataset.from) opt.from = b.dataset.from;
     renderSetup();
   });
 
   /* ---------- もんだい ---------- */
-  const Q = { keys: [], i: 0, items: [], cat: "", d: null, p: null, strokes: [], n: 0, done: new Set(), lines: [],
+  const Q = { keys: [], i: 0, items: [], cat: "", grade: null, d: null, p: null, strokes: [], n: 0, done: new Set(), lines: [],
     tries: 0, finished: true, drawing: null, flash: null, hintUntil: 0 };
   const now = () => performance.now();
-  function start(keys, cat) {
+  function start(keys, cat, grade = null) {
     if (!keys.length) return;
-    Object.assign(Q, { keys, i: 0, items: [], cat });
+    Object.assign(Q, { keys, i: 0, items: [], cat, grade });
     view("exQ"); ask();
   }
   function ask() {
@@ -206,7 +212,7 @@
   /* ---------- けっか ---------- */
   let last = null;
   function finishTest() {
-    last = X.makeResult({ cat: Q.cat, items: Q.items });
+    last = X.makeResult({ cat: Q.cat, grade: Q.grade, items: Q.items });
     P.saveTests(X.addResult(P.loadTests(), last));
     $("exScore").innerHTML = `<b>${last.score}</b>てん<small>${Q.items.filter((x) => x.ok).length} / ${Q.items.length}もん せいかい</small>`;
     $("exItems").innerHTML = itemsHtml(last.items);
@@ -217,7 +223,7 @@
     if (P.canSpeak()) P.say(last.score === 100 ? "ぜんもん せいかい! すごい!" : `${last.score}てん`);
   }
   const itemsHtml = (items) => items.map((x) => `<li class="${x.ok ? "ok" : "ng"}"><span class="k${/[A-Za-z]/.test(x.k) ? " latin" : ""}">${esc(x.k)}</span><span class="r">${x.ok ? "◯" : "×"}</span></li>`).join("");
-  $("exRetry").addEventListener("click", () => { if (last) start(X.shuffle(last.items.filter((x) => !x.ok).map((x) => x.k)), last.cat); });
+  $("exRetry").addEventListener("click", () => { if (last) start(X.shuffle(last.items.filter((x) => !x.ok).map((x) => x.k)), last.cat, last.grade || null); });
   $("exAgain").addEventListener("click", () => { renderSetup(); view("exSetup"); });
 
   /* ---------- きろく ---------- */
@@ -227,7 +233,7 @@
     $("exWeak").innerHTML = w.map((t) => `<li class="ng"><span class="k${/[A-Za-z]/.test(t.k) ? " latin" : ""}">${esc(t.k)}</span><span class="r">×${t.wrong}</span></li>`).join("");
     $("exHist").innerHTML = tests.slice().reverse().map((r) => {
       const ng = r.items.filter((x) => !x.ok).map((x) => x.k).join(" ");
-      return `<li><span class="d">${esc(r.date.slice(5).replace("-", "/"))} ${esc(r.time)}</span><span class="c">${esc(X.CAT_JA[r.cat] || "いろいろ")} ${r.items.length}もん</span><b class="s">${r.score}てん</b>${ng ? `<span class="w">× ${esc(ng)}</span>` : ""}</li>`;
+      return `<li><span class="d">${esc(r.date.slice(5).replace("-", "/"))} ${esc(r.time)}</span><span class="c">${esc(X.catLabel(r))} ${r.items.length}もん</span><b class="s">${r.score}てん</b>${ng ? `<span class="w">× ${esc(ng)}</span>` : ""}</li>`;
     }).join("") || `<li class="none">まだ ないよ</li>`;
     $("exCsv").disabled = !tests.length; $("exLogMsg").textContent = "";
   }
@@ -239,7 +245,7 @@
     const name = P.download(X.toCSV(P.loadTests()), "text/csv;charset=utf-8", "csv");
     $("exLogMsg").textContent = `「${name}」を かきだしたよ`;
   });
-  $("exStart").addEventListener("click", () => { if (P.strokes) start(X.pick(pool(opt.from, opt.cat), opt.size), opt.cat); });
+  $("exStart").addEventListener("click", () => { if (P.strokes) start(X.pick(pool(opt.from, opt.cat), opt.size), opt.cat, opt.cat === "kanji" ? opt.grade : null); });
 
   /* ---------- ひらく・とじる ---------- */
   function open() { renderSetup(); view("exSetup"); scrim.hidden = false; $("exClose").focus(); }
