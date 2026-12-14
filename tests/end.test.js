@@ -70,3 +70,16 @@ test("きびしさごとの あつかい: easy=みない、normal=こえかけ�
   assert.strictEqual(C.LEVELS.normal.end, "warn");
   assert.strictEqual(C.LEVELS.strict.end, "fail");
 });
+
+test("はねが みじかい 画(折・前・姉 など)も、見本どおりなら 合格", () => {
+  const bad = [];
+  for (const [ch, v] of Object.entries(S)) {
+    if (!/\p{Script=Han}/u.test(ch)) continue;
+    v.paths.forEach((p, i) => {
+      if (C.endKind((v.rows || [])[i]) !== "hane") return;
+      const { pts, ts } = timed(p);
+      if (!C.checkEnd(pts, ts, ts[ts.length - 1] + 10, p, "hane").ok) bad.push(`${ch}${i + 1}`);
+    });
+  }
+  assert.deepStrictEqual(bad, []);
+});
