@@ -120,9 +120,17 @@
     const ulen = pathLength(user), elen = pathLength(expected);
     if (kind === "hane") {
       /* 見本の さいごの はね(さいご 2/3 の ながさ)の むきと、かいた線の さいごの むきを くらべる */
-      const ek = backIndex(expected, Math.min(60, elen * 0.12));
-      const eDir = angle(vec(expected[ek], expected[expected.length - 1]));
-      const uk = backIndex(user, Math.min(40, Math.max(14, ulen * 0.06)));
+      /* 見本の はねの ながさ: おわりから、むきが おおきく かわる ところまで */
+      const m = expected.length;
+      const last = angle(vec(expected[m - 2], expected[m - 1]));
+      let hook = dist(expected[m - 2], expected[m - 1]);
+      for (let i = m - 2; i > 0; i--) {
+        if (angleDiff(angle(vec(expected[i - 1], expected[i])), last) > Math.PI * 50 / 180) break;
+        hook += dist(expected[i - 1], expected[i]);
+      }
+      const ek = backIndex(expected, Math.min(60, elen * 0.12, hook));
+      const eDir = angle(vec(expected[ek], expected[m - 1]));
+      const uk = backIndex(user, Math.min(40, Math.max(12, ulen * 0.06, hook * 0.5), hook * 0.8 > 12 ? hook * 0.8 : 40));
       const uDir = angle(vec(user[uk], user[user.length - 1]));
       if (angleDiff(eDir, uDir) <= Math.PI / 3) return okRes;
       return { ok: false, kind, got: "none" };
