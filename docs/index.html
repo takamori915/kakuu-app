@@ -385,7 +385,7 @@ const rowOf = (reading) => { const c = norm(reading)[0]; const r = ROWS.find((x)
 
 KANJI.forEach((d) => {
   d.cat = d.cat || "kanji";
-  const reads = [...d.on, ...d.kun];
+  const reads = [...d.kun, ...d.on];
   const isKana = d.cat === "hiragana" || d.cat === "katakana";
   if (d.cat === "number") d.sub += { "0": " れい まる", "4": " し", "7": " しち", "9": " く" }[d.k] || "";
   d.sortKey = norm(d.kun[0] || d.on[0] || "");
@@ -460,7 +460,7 @@ function cardHTML(d) {
   const m = marks[d.k] || "";
   /* カタカナ → ひらがな(カードの よみ 用) */
   const toHira = (c) => c.replace(/[\u30a1-\u30f6]/g, (x) => String.fromCharCode(x.charCodeAt(0) - 0x60));
-  const reads = d.alpha ? `<b>${esc(d.alpha.e)} ${esc(d.alpha.w)}</b><br>${esc(d.alpha.name)}` : d.sub ? `よみ <b>${esc(d.cat === "number" ? d.sub.split(" ")[0] : toHira(d.k))}</b>` : [d.on.length ? `おん <b>${esc(d.on.join("・"))}</b>` : "", d.kun.length ? `くん <b>${esc(d.kun.join("・"))}</b>` : ""].filter(Boolean).join("<br>");
+  const reads = d.alpha ? `<b>${esc(d.alpha.e)} ${esc(d.alpha.w)}</b><br>${esc(d.alpha.name)}` : d.sub ? `よみ <b>${esc(d.cat === "number" ? d.sub.split(" ")[0] : toHira(d.k))}</b>` : [d.kun.length ? `くん <b>${esc(d.kun.join("・"))}</b>` : "", d.on.length ? `おん <b>${esc(d.on.join("・"))}</b>` : ""].filter(Boolean).join("<br>");
   return `<li class="card" data-status="${esc(m)}">
     <button class="open" type="button" data-open="${esc(d.k)}" aria-label="${esc(d.k)}の かきじゅんを みる">
       <span class="square"><span class="kanji${d.alpha ? " latin" : ""}">${esc(d.k)}</span></span>
@@ -575,8 +575,8 @@ function show(k) {
   $("facts").innerHTML = d.alpha ? row("よみ", d.alpha.name, d.k.toUpperCase(), false, "", "", "en-US") + row("ことば", d.alpha.w, d.alpha.w, false, d.alpha.e, d.alpha.jp, "en-US") :
     d.cat === "number" ? row("よみ", d.sub.split(" ")[0], d.sub.split(" ")[0]) :
     d.sub ? row("よみ", d.k, d.k) + (d.ex ? row("ことば", d.ex[0], d.ex[1], false, d.ex[2]) : "") :
-    (d.on.length ? row("おんよみ", d.on.join("、"), d.on.join("、")) : "") +
     (d.kun.length ? row("くんよみ", d.kun.join("、"), d.kun.join("、")) : "") +
+    (d.on.length ? row("おんよみ", d.on.join("、"), d.on.join("、")) : "") +
     (d.ex ? row("れい", d.ex[0], d.ex[1], false, d.ex[2]) : "") +
     (d.mean ? row("いみ", d.mean, "", true) : "");
   $("note").hidden = !d.note; $("note").textContent = d.note || "";
