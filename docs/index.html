@@ -65,7 +65,10 @@ button { cursor: pointer; }
 .wrap { max-width: 1040px; margin: 0 auto; padding: 0 16px 56px; }
 
 /* ---------- header + controls ---------- */
-.top { padding: 28px 0 12px; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
+.top { padding: 22px 0 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ttl { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; min-width: 0; }
+.ubtn { flex: none; display: inline-flex; align-items: center; gap: 6px; max-width: 46%; min-height: 44px; padding: 0 14px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--card); font-weight: 700; }
+.ubtn .uname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 h1 { margin: 0; font-size: 28px; line-height: 1.25; letter-spacing: .02em; text-wrap: balance; }
 h1 .mark { color: var(--accent); }
 .lead { margin: 0; color: var(--ink-2); font-size: 14px; }
@@ -78,15 +81,22 @@ h1 .mark { color: var(--accent); }
   border-bottom: 1px solid var(--line);
   display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px;
 }
-.tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .tab {
   min-height: 48px; padding: 4px 2px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--card);
   display: grid; justify-items: center; align-content: center; line-height: 1.2; font-size: 16px; font-weight: 700;
 }
 .tab small { font-size: 11px; font-weight: 400; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.tab[aria-selected="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
-.tab[aria-selected="true"] small { color: var(--paper); opacity: .8; }
-.search { position: relative; }
+.tab[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.tab[aria-pressed="true"] small { color: var(--paper); opacity: .8; }
+.srow { display: flex; gap: 8px; align-items: stretch; }
+.search { position: relative; flex: 1; min-width: 0; }
+.fbtn { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 52px; padding: 0 14px; border: 2px solid var(--line); border-radius: 14px; background: var(--card); font-weight: 700; font-size: 15px; }
+.fbtn svg { width: 20px; height: 20px; }
+.fbtn.on { border-color: var(--accent); color: var(--accent); }
+.fcount { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 13px; line-height: 22px; text-align: center; }
+.fcount[hidden] { display: none; }
+@media (max-width: 420px) { .fbtn { padding: 0 12px; } }
 .search input {
   width: 100%; height: 52px; padding: 0 48px 0 48px;
   border: 2px solid var(--line); border-radius: 14px;
@@ -100,10 +110,8 @@ h1 .mark { color: var(--accent); }
 }
 .search .clear[hidden] { display: none; }
 
-.filters { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
-.frow { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.flabel { flex: none; width: 3.4em; font-size: 12px; color: var(--ink-2); }
 .chips { display: flex; gap: 6px; overflow-x: auto; padding: 2px 1px 4px; scrollbar-width: thin; min-width: 0; flex: 1; }
+.chips.wrap { flex-wrap: wrap; overflow: visible; gap: 8px; }
 .chip {
   flex: none; min-width: 44px; height: 36px; padding: 0 14px;
   border: 1.5px solid var(--line); border-radius: 999px; background: var(--card);
@@ -115,8 +123,9 @@ h1 .mark { color: var(--accent); }
 
 .summary { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; justify-content: space-between; padding: 14px 0 10px; color: var(--ink-2); font-size: 14px; }
 .summary b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.factive { font-size: 13px; color: var(--accent); font-weight: 700; }
 .sort { display: inline-flex; border: 1.5px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--card); }
-.sort button { border: 0; background: transparent; padding: 5px 12px; font-size: 14px; }
+.sort button { border: 0; background: transparent; padding: 8px 14px; font-size: 15px; min-height: 40px; }
 .sort button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
 
 /* ---------- cards ---------- */
@@ -157,13 +166,35 @@ h1 .mark { color: var(--accent); }
 .foot p { margin: 0; }
 .foot p + p { margin-top: 4px; }
 
+/* ---------- right drawer (しぼりこみ・ユーザー) ---------- */
+html.locked, html.locked body { overflow: hidden; }
+.dscrim { position: fixed; inset: 0; z-index: 25; background: rgba(10, 14, 20, .5); display: flex; justify-content: flex-end; }
+.dscrim[hidden] { display: none; }
+.drawer { width: min(380px, 90vw); height: 100%; background: var(--card); box-shadow: -12px 0 40px rgba(0, 0, 0, .25); display: flex; flex-direction: column; }
+.drawer-head { display: flex; align-items: center; gap: 10px; padding: max(12px, env(safe-area-inset-top)) 12px 8px 18px; border-bottom: 1px solid var(--line); }
+.drawer-head h2 { margin: 0; font-size: 20px; flex: 1; }
+.drawer-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 8px 18px 18px; display: grid; align-content: start; gap: 4px; }
+.drawer-foot { display: flex; gap: 8px; padding: 10px 18px max(12px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+.drawer-foot .pbtn { flex: 1; }
+.fsec { padding: 10px 0; border-bottom: 1.5px dashed var(--line); display: grid; gap: 8px; }
+.fsec:last-child { border-bottom: 0; }
+.fsec[hidden] { display: none; }
+.fsec h3 { margin: 0; font-size: 14px; color: var(--ink-2); }
+@media (prefers-reduced-motion: no-preference) {
+  .dscrim:not([hidden]) { animation: fade .18s ease; }
+  .dscrim:not([hidden]) .drawer { animation: slidein .22s ease; }
+}
+@keyframes fade { from { opacity: 0; } }
+@keyframes slidein { from { transform: translateX(100%); } }
+
 /* ---------- video dialog ---------- */
 .scrim { position: fixed; inset: 0; z-index: 20; background: rgba(10, 14, 20, .62); display: grid; place-items: center; padding: 12px; }
 .scrim[hidden] { display: none; }
-.sheet { width: min(900px, 100%); max-height: calc(100% - 8px); overflow: auto; background: var(--card); border-radius: 20px; box-shadow: 0 20px 60px rgba(0, 0, 0, .4); }
+.sheet { width: min(900px, 100%); max-height: calc(100% - 8px); overflow: auto; overscroll-behavior: contain; background: var(--card); border-radius: 20px; box-shadow: 0 20px 60px rgba(0, 0, 0, .4); }
 .sheet-head { display: flex; align-items: center; gap: 10px; padding: 12px 12px 8px 18px; }
 .sheet-head h2 { margin: 0; font-size: 20px; flex: 1; min-width: 0; }
 .sheet-head h2 .k { font-family: var(--font-kanji); font-size: 30px; margin-right: 8px; color: var(--accent); }
+.kanji.latin, .sheet-head h2 .k.latin { font-family: "Helvetica Neue", Arial, "Noto Sans", "Segoe UI", sans-serif; font-weight: 500; }
 .icon-btn { width: 44px; height: 44px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--card); font-size: 20px; line-height: 1; }
 .icon-btn:disabled { opacity: .35; cursor: default; }
 .video-box { background: #fff; aspect-ratio: 16 / 9; width: 100%; }
@@ -171,9 +202,12 @@ h1 .mark { color: var(--accent); }
 .sheet-body { padding: 12px 18px 18px; display: grid; gap: 10px; }
 .speed { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .speed .chip { height: 40px; }
-.facts { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 15px; }
-.facts dt { color: var(--ink-2); font-size: 13px; padding-top: 2px; }
+.facts { margin: 0; display: grid; grid-template-columns: auto 1fr auto; gap: 6px 12px; align-items: center; font-size: 15px; }
+.facts dt { color: var(--ink-2); font-size: 13px; }
 .facts dd { margin: 0; }
+.facts dd.has-pic { display: flex; align-items: center; gap: 10px; }
+.facts .pic { font-size: 40px; line-height: 1; flex: none; }
+.facts .jp { display: block; font-size: 12px; color: var(--ink-2); margin-top: 2px; }
 .note { margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--accent-soft); color: var(--ink); font-size: 14px; }
 
 @media (max-width: 420px) {
@@ -189,35 +223,38 @@ h1 .mark { color: var(--accent); }
   .card:hover { transform: translateY(-2px); }
 }
 </style>
+<link rel="stylesheet" href="practice.css?v=20261213e">
 </head>
 <body>
 <div class="wrap">
   <header class="top">
-    <h1><span class="mark">かきじゅん</span>ずかん</h1>
-    <p class="lead">もじを おして、かきじゅんを みよう</p>
+    <div class="ttl">
+      <h1><span class="mark">かきじゅん</span>ずかん</h1>
+      <p class="lead">もじを おして、かきじゅんを みよう</p>
+    </div>
+    <button class="ubtn" id="userBtn" type="button" aria-haspopup="dialog" aria-controls="uscrim">
+      <span aria-hidden="true">👤</span><span class="uname" id="userName"></span><span class="sr-only">(ユーザーを きりかえる)</span>
+    </button>
   </header>
 
   <section class="controls" aria-label="さがす・しぼりこみ">
-    <div class="tabs" id="tabs" role="tablist" aria-label="もじの しゅるい"></div>
+    <div class="srow">
     <div class="search">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
       <input id="q" type="search" inputmode="search" autocomplete="off" enterkeyhint="search"
              placeholder="さがす(れい: あめ)" aria-label="かんじ・よみ・ことばで さがす">
       <button class="clear" id="qclear" type="button" aria-label="もじを けす" hidden>×</button>
     </div>
-    <div class="filters">
-      <div class="frow"><span class="flabel">よみ</span><div class="chips" id="rows" role="group" aria-label="よみの ぎょうで しぼりこむ"></div></div>
-      <div class="frow"><span class="flabel">かず</span><div class="chips" id="strokes" role="group" aria-label="かくの かずで しぼりこむ"></div></div>
-      <div class="frow"><span class="flabel">しるし</span><div class="chips" id="status" role="group" aria-label="しるしでしぼりこむ"></div></div>
+    <button class="fbtn" id="openFilters" type="button" aria-haspopup="dialog" aria-controls="fscrim">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+      <span id="fcat"></span><span class="fcount" id="fcount" hidden></span>
+    </button>
     </div>
   </section>
 
   <div class="summary">
     <span id="count" aria-live="polite"></span>
-    <span class="sort" role="group" aria-label="ならびかえ">
-      <button type="button" data-sort="kana" aria-pressed="true">あいうえお順</button>
-      <button type="button" data-sort="strokes" aria-pressed="false">かずの じゅん</button>
-    </span>
+    <span id="factive" class="factive"></span>
   </div>
 
   <ul class="grid" id="grid"></ul>
@@ -234,6 +271,29 @@ h1 .mark { color: var(--accent); }
   <aside class="foot">
     <p>どうがは てづくりです。がっこうの みほんや せんせいの おしえかたと ちがうときは、がっこうの ほうを まもってね。</p>
     <p>「みた」「おぼえた」の しるしは、この ブラウザの なかにだけ のこります。</p>
+    <p>かんじの かきじゅんの せんは <a href="https://kanjivg.tagaini.net" target="_blank" rel="noopener">KanjiVG</a>(Ulrich Apel, CC BY-SA 3.0)を もとに つくりました。</p>
+  </aside>
+</div>
+
+<div class="dscrim" id="fscrim" hidden>
+  <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="ftitle">
+    <div class="drawer-head"><h2 id="ftitle">しぼりこみ</h2><button class="icon-btn" id="fclose" type="button" aria-label="とじる">×</button></div>
+    <div class="drawer-body">
+      <section class="fsec"><h3>もじの しゅるい</h3><div class="tabs" id="tabs" role="group" aria-label="もじの しゅるい"></div></section>
+      <section class="fsec"><h3>がくねん</h3><div class="chips wrap" id="grades" role="group" aria-label="がくねんで しぼりこむ"></div></section>
+      <section class="fsec"><h3>よみ</h3><div class="chips wrap" id="rows" role="group" aria-label="よみの ぎょうで しぼりこむ"></div></section>
+      <section class="fsec"><h3>かくの かず</h3><div class="chips wrap" id="strokes" role="group" aria-label="かくの かずで しぼりこむ"></div></section>
+      <section class="fsec"><h3>しるし</h3><div class="chips wrap" id="status" role="group" aria-label="しるしで しぼりこむ"></div></section>
+      <section class="fsec"><h3>ならびかえ</h3>
+        <span class="sort" role="group" aria-label="ならびかえ">
+          <button type="button" data-sort="kana" aria-pressed="true">あいうえお順</button>
+          <button type="button" data-sort="strokes" aria-pressed="false">かずの じゅん</button>
+        </span></section>
+    </div>
+    <div class="drawer-foot">
+      <button class="pbtn" type="button" id="freset">はずす</button>
+      <button class="pbtn primary" type="button" id="fdone"></button>
+    </div>
   </aside>
 </div>
 
@@ -257,27 +317,62 @@ h1 .mark { color: var(--accent); }
   </div>
 </div>
 
+<script src="users.js?v=20261213d"></script>
+<script src="kanji/g1.js?v=20261213"></script>
+<script src="kanji/g2.js?v=20261213"></script>
+<script src="kanji/g3.js?v=20261213"></script>
+<script src="kanji/g4.js?v=20261213"></script>
+<script src="kanji/g5.js?v=20261213"></script>
+<script src="kanji/g6.js?v=20261213"></script>
 <script>
 /* ---- data: add one object per kanji; put its video in videos/ ---- */
 const KANJI = [
-  { k: "雨", on: ["ウ"], kun: ["あめ", "あま"], words: [["大雨", "おおあめ"], ["小雨", "こさめ"], ["雨天", "うてん"]],
+  { k: "雨", on: ["ウ"], kun: ["あめ", "あま"], mean: "そらから ふって くる みず", ex: ["雨が ふって きた", "あめが ふって きた", "🌧️"], words: [["大雨", "おおあめ"], ["小雨", "こさめ"], ["雨天", "うてん"]],
     grade: 1, strokes: 8, video: "videos/ame.mp4", note: "" },
-  { k: "字", on: ["ジ"], kun: [], words: [["文字", "もじ"], ["十字", "じゅうじ"], ["赤字", "あかじ"]],
+  { k: "字", on: ["ジ"], kun: [], mean: "ことばを かく ための しるし。もじ", ex: ["字を ゆっくり かく", "じを ゆっくり かく", "✏️"], words: [["文字", "もじ"], ["十字", "じゅうじ"], ["赤字", "あかじ"]],
     grade: 1, strokes: 6, video: "videos/ji.mp4", note: "" },
-  { k: "水", on: ["スイ"], kun: ["みず"], words: [["水", "みず"], ["水玉", "みずたま"], ["水田", "すいでん"]],
+  { k: "水", on: ["スイ"], kun: ["みず"], mean: "のむ みず。かわや うみの みず", ex: ["水を のむ", "みずを のむ", "🚰"], words: [["水", "みず"], ["水玉", "みずたま"], ["水田", "すいでん"]],
     grade: 1, strokes: 4, video: "videos/sui.mp4", note: "" },
-  { k: "大", on: ["ダイ", "タイ"], kun: ["おお", "おおきい"], words: [["大きい", "おおきい"], ["大雨", "おおあめ"], ["大小", "だいしょう"]],
-    grade: 1, strokes: 3, video: "videos/dai.mp4", note: "" }
+  { k: "大", on: ["ダイ", "タイ"], kun: ["おお", "おおきい"], mean: "おおきい こと", ex: ["大きい きを 見た", "おおきい きを みた", "🌳"], words: [["大きい", "おおきい"], ["大雨", "おおあめ"], ["大小", "だいしょう"]],
+    grade: 1, strokes: 3, video: "videos/dai.mp4", note: "" },
+  { k: "一", on: ["イチ", "イツ"], kun: ["ひと", "ひとつ"], mean: "ひとつ。かずの 1", ex: ["一つ ください", "ひとつ ください", "☝️"], words: [["一つ", "ひとつ"], ["一人", "ひとり"], ["一年", "いちねん"]],
+    grade: 1, strokes: 1, video: "videos/ichi.mp4", note: "" },
+  { k: "二", on: ["ニ"], kun: ["ふた", "ふたつ"], mean: "ふたつ。かずの 2", ex: ["二つ たべた", "ふたつ たべた", "✌️"], words: [["二つ", "ふたつ"], ["二人", "ふたり"], ["二日", "ふつか"]],
+    grade: 1, strokes: 2, video: "videos/ni.mp4", note: "" },
+  { k: "三", on: ["サン"], kun: ["み", "みっつ"], mean: "みっつ。かずの 3", ex: ["三つ ならべる", "みっつ ならべる", "🍡"], words: [["三つ", "みっつ"], ["三日", "みっか"], ["三月", "さんがつ"]],
+    grade: 1, strokes: 3, video: "videos/san.mp4", note: "" },
+  { k: "十", on: ["ジュウ", "ジッ"], kun: ["とお", "と"], mean: "とお。かずの 10", ex: ["十まで かぞえる", "とおまで かぞえる", "🔟"], words: [["十", "とお"], ["十人", "じゅうにん"], ["十日", "とおか"]],
+    grade: 1, strokes: 2, video: "videos/juu.mp4", note: "" },
+  { k: "八", on: ["ハチ"], kun: ["や", "やっつ"], mean: "やっつ。かずの 8", ex: ["おかしが 八つ ある", "おかしが やっつ ある", "🍬"], words: [["八つ", "やっつ"], ["八百", "はっぴゃく"], ["八日", "ようか"]],
+    grade: 1, strokes: 2, video: "videos/hachi.mp4", note: "" },
+  { k: "力", on: ["リョク", "リキ"], kun: ["ちから"], mean: "からだの ちから。ちからが つよい こと", ex: ["力を 入れて もつ", "ちからを いれて もつ", "💪"], words: [["力", "ちから"], ["力もち", "ちからもち"], ["学力", "がくりょく"]],
+    grade: 1, strokes: 2, video: "videos/chikara.mp4", note: "" },
+  { k: "人", on: ["ジン", "ニン"], kun: ["ひと"], mean: "ひと。にんげん", ex: ["人が たくさん いる", "ひとが たくさん いる", "👥"], words: [["人", "ひと"], ["大人", "おとな"], ["人口", "じんこう"]],
+    grade: 1, strokes: 2, video: "videos/hito.mp4", note: "" },
+  { k: "入", on: ["ニュウ"], kun: ["い", "はい"], mean: "そとから なかへ はいる こと", ex: ["へやに 入る", "へやに はいる", "🚪"], words: [["入る", "はいる"], ["入口", "いりぐち"], ["入学", "にゅうがく"]],
+    grade: 1, strokes: 2, video: "videos/nyuu.mp4", note: "" },
+  { k: "小", on: ["ショウ"], kun: ["ちい", "こ", "お"], mean: "ちいさい こと", ex: ["小さい 字を かく", "ちいさい じを かく", "🔍"], words: [["小さい", "ちいさい"], ["小雨", "こさめ"], ["小学校", "しょうがっこう"]],
+    grade: 1, strokes: 3, video: "videos/shou.mp4", note: "" }
 ];
+/* 1年生〜の のこりの漢字(docs/kanji/g*.js、tools/build_kanji.py で作る) */
+KANJI.push(...(window.KANJI_MORE || []));
 
 /* kana & numbers: [char, romaji/reading, strokes] — video file is videos/<prefix>_<romaji>.mp4 */
 const KANA = {"h": [["あ", "a", 3], ["い", "i", 2], ["う", "u", 2], ["え", "e", 2], ["お", "o", 3], ["か", "ka", 3], ["き", "ki", 4], ["く", "ku", 1], ["け", "ke", 3], ["こ", "ko", 2], ["さ", "sa", 3], ["し", "shi", 1], ["す", "su", 2], ["せ", "se", 3], ["そ", "so", 2], ["た", "ta", 4], ["ち", "chi", 2], ["つ", "tsu", 1], ["て", "te", 1], ["と", "to", 2], ["な", "na", 4], ["に", "ni", 3], ["ぬ", "nu", 2], ["ね", "ne", 2], ["の", "no", 1], ["は", "ha", 3], ["ひ", "hi", 1], ["ふ", "fu", 4], ["へ", "he", 1], ["ほ", "ho", 4], ["ま", "ma", 3], ["み", "mi", 2], ["む", "mu", 3], ["め", "me", 2], ["も", "mo", 3], ["や", "ya", 3], ["ゆ", "yu", 2], ["よ", "yo", 2], ["ら", "ra", 2], ["り", "ri", 2], ["る", "ru", 2], ["れ", "re", 2], ["ろ", "ro", 1], ["わ", "wa", 2], ["を", "wo", 3], ["ん", "n", 1]], "k": [["ア", "a", 2], ["イ", "i", 2], ["ウ", "u", 3], ["エ", "e", 3], ["オ", "o", 3], ["カ", "ka", 2], ["キ", "ki", 3], ["ク", "ku", 2], ["ケ", "ke", 3], ["コ", "ko", 2], ["サ", "sa", 3], ["シ", "shi", 3], ["ス", "su", 2], ["セ", "se", 2], ["ソ", "so", 2], ["タ", "ta", 3], ["チ", "chi", 3], ["ツ", "tsu", 3], ["テ", "te", 3], ["ト", "to", 2], ["ナ", "na", 2], ["ニ", "ni", 2], ["ヌ", "nu", 2], ["ネ", "ne", 4], ["ノ", "no", 1], ["ハ", "ha", 2], ["ヒ", "hi", 2], ["フ", "fu", 1], ["ヘ", "he", 1], ["ホ", "ho", 4], ["マ", "ma", 2], ["ミ", "mi", 3], ["ム", "mu", 2], ["メ", "me", 2], ["モ", "mo", 3], ["ヤ", "ya", 2], ["ユ", "yu", 2], ["ヨ", "yo", 3], ["ラ", "ra", 2], ["リ", "ri", 2], ["ル", "ru", 2], ["レ", "re", 1], ["ロ", "ro", 3], ["ワ", "wa", 2], ["ヲ", "wo", 3], ["ン", "n", 2]], "n": [["0", "ぜろ", 1], ["1", "いち", 2], ["2", "に", 1], ["3", "さん", 1], ["4", "よん", 2], ["5", "ご", 2], ["6", "ろく", 1], ["7", "なな", 1], ["8", "はち", 1], ["9", "きゅう", 2]]};
-KANA.h.forEach(([c, r, n], i) => KANJI.push({ k: c, cat: "hiragana", on: [], kun: [], words: [], grade: 0, strokes: n, video: `videos/h_${r}.mp4`, note: "", ord: i, sub: r }));
-KANA.k.forEach(([c, r, n], i) => KANJI.push({ k: c, cat: "katakana", on: [], kun: [], words: [], grade: 0, strokes: n, video: `videos/k_${r}.mp4`, note: "", ord: i, sub: r }));
+const KANA_EX = {"あ": ["あめ", "あめ", "☔"], "い": ["いぬ", "いぬ", "🐶"], "う": ["うさぎ", "うさぎ", "🐰"], "え": ["えんぴつ", "えんぴつ", "✏️"], "お": ["おにぎり", "おにぎり", "🍙"], "か": ["かさ", "かさ", "☂️"], "き": ["きつね", "きつね", "🦊"], "く": ["くるま", "くるま", "🚗"], "け": ["けーき", "けーき", "🍰"], "こ": ["こあら", "こあら", "🐨"], "さ": ["さかな", "さかな", "🐟"], "し": ["しか", "しか", "🦌"], "す": ["すいか", "すいか", "🍉"], "せ": ["せっけん", "せっけん", "🧼"], "そ": ["そら", "そら", "☁️"], "た": ["たこ", "たこ", "🐙"], "ち": ["ちず", "ちず", "🗺️"], "つ": ["つみき", "つみき", "🧱"], "て": ["てがみ", "てがみ", "✉️"], "と": ["とり", "とり", "🐦"], "な": ["なす", "なす", "🍆"], "に": ["にんじん", "にんじん", "🥕"], "ぬ": ["ぬいぐるみ", "ぬいぐるみ", "🧸"], "ね": ["ねこ", "ねこ", "🐱"], "の": ["のこぎり", "のこぎり", "🪚"], "は": ["はな", "はな", "🌸"], "ひ": ["ひこうき", "ひこうき", "✈️"], "ふ": ["ふね", "ふね", "🚢"], "へ": ["へび", "へび", "🐍"], "ほ": ["ほし", "ほし", "⭐"], "ま": ["まど", "まど", "🪟"], "み": ["みかん", "みかん", "🍊"], "む": ["むし", "むし", "🐛"], "め": ["めがね", "めがね", "👓"], "も": ["もも", "もも", "🍑"], "や": ["やま", "やま", "⛰️"], "ゆ": ["ゆき", "ゆき", "❄️"], "よ": ["よる", "よる", "🌃"], "ら": ["らいおん", "らいおん", "🦁"], "り": ["りんご", "りんご", "🍎"], "る": ["るすばん", "るすばん", "🏠"], "れ": ["れもん", "れもん", "🍋"], "ろ": ["ろうそく", "ろうそく", "🕯️"], "わ": ["わに", "わに", "🐊"], "を": ["ほんを", "ほんを", "📖"], "ん": ["ぱん", "ぱん", "🍞"], "ア": ["アイス", "アイス", "🍨"], "イ": ["イルカ", "イルカ", "🐬"], "ウ": ["ウインナー", "ウインナー", "🌭"], "エ": ["エビ", "エビ", "🦐"], "オ": ["オレンジ", "オレンジ", "🍊"], "カ": ["カメラ", "カメラ", "📷"], "キ": ["キウイ", "キウイ", "🥝"], "ク": ["クッキー", "クッキー", "🍪"], "ケ": ["ケーキ", "ケーキ", "🍰"], "コ": ["コーヒー", "コーヒー", "☕"], "サ": ["サラダ", "サラダ", "🥗"], "シ": ["シャツ", "シャツ", "👕"], "ス": ["スプーン", "スプーン", "🥄"], "セ": ["セーター", "セーター", "🧥"], "ソ": ["ソファ", "ソファ", "🛋️"], "タ": ["タクシー", "タクシー", "🚕"], "チ": ["チーズ", "チーズ", "🧀"], "ツ": ["ツリー", "ツリー", "🎄"], "テ": ["テレビ", "テレビ", "📺"], "ト": ["トマト", "トマト", "🍅"], "ナ": ["ナッツ", "ナッツ", "🥜"], "ニ": ["ニュース", "ニュース", "📰"], "ヌ": ["ヌードル", "ヌードル", "🍜"], "ネ": ["ネクタイ", "ネクタイ", "👔"], "ノ": ["ノート", "ノート", "📓"], "ハ": ["ハート", "ハート", "❤️"], "ヒ": ["ヒヨコ", "ヒヨコ", "🐥"], "フ": ["フォーク", "フォーク", "🍴"], "ヘ": ["ヘリコプター", "ヘリコプター", "🚁"], "ホ": ["ホテル", "ホテル", "🏨"], "マ": ["マスク", "マスク", "😷"], "ミ": ["ミルク", "ミルク", "🥛"], "ム": ["ムーン", "ムーン", "🌙"], "メ": ["メロン", "メロン", "🍈"], "モ": ["モノレール", "モノレール", "🚝"], "ヤ": ["ヤッホー", "ヤッホー", "📣"], "ユ": ["ユーフォー", "ユーフォー", "🛸"], "ヨ": ["ヨット", "ヨット", "⛵"], "ラ": ["ラジオ", "ラジオ", "📻"], "リ": ["リボン", "リボン", "🎀"], "ル": ["ルビー", "ルビー", "💎"], "レ": ["レモン", "レモン", "🍋"], "ロ": ["ロケット", "ロケット", "🚀"], "ワ": ["ワニ", "ワニ", "🐊"], "ン": ["ペン", "ペン", "🖊️"]};
+KANA.h.forEach(([c, r, n], i) => KANJI.push({ k: c, cat: "hiragana", on: [], kun: [], words: [], ex: KANA_EX[c] || null, grade: 0, strokes: n, video: `videos/h_${r}.mp4`, note: "", ord: i, sub: r }));
+KANA.k.forEach(([c, r, n], i) => KANJI.push({ k: c, cat: "katakana", on: [], kun: [], words: [], ex: KANA_EX[c] || null, grade: 0, strokes: n, video: `videos/k_${r}.mp4`, note: "", ord: i, sub: r }));
 KANA.n.forEach(([c, r, n], i) => KANJI.push({ k: c, cat: "number", on: [], kun: [], words: [], grade: 0, strokes: n, video: `videos/n_${c}.mp4`, note: "", ord: i, sub: r }));
+/* 英語 A〜Z(おおもじ / こもじ): [よみ(カタカナ), ことば, にほんご, 絵] */
+const ALPHA = {"A": ["エイ", "Apple", "りんご", "🍎"], "B": ["ビー", "Banana", "バナナ", "🍌"], "C": ["シー", "Cat", "ねこ", "🐱"], "D": ["ディー", "Dog", "いぬ", "🐶"], "E": ["イー", "Egg", "たまご", "🥚"], "F": ["エフ", "Fish", "さかな", "🐟"], "G": ["ジー", "Grape", "ぶどう", "🍇"], "H": ["エイチ", "Hat", "ぼうし", "🎩"], "I": ["アイ", "Ice", "こおり", "🧊"], "J": ["ジェイ", "Juice", "ジュース", "🧃"], "K": ["ケイ", "Key", "かぎ", "🔑"], "L": ["エル", "Lemon", "レモン", "🍋"], "M": ["エム", "Moon", "つき", "🌙"], "N": ["エヌ", "Nose", "はな", "👃"], "O": ["オウ", "Orange", "オレンジ", "🍊"], "P": ["ピー", "Pig", "ぶた", "🐷"], "Q": ["キュー", "Queen", "じょおう", "👸"], "R": ["アール", "Rabbit", "うさぎ", "🐰"], "S": ["エス", "Sun", "たいよう", "☀️"], "T": ["ティー", "Tiger", "とら", "🐯"], "U": ["ユー", "Umbrella", "かさ", "☂️"], "V": ["ヴィー", "Violin", "バイオリン", "🎻"], "W": ["ダブリュー", "Whale", "くじら", "🐳"], "X": ["エックス", "Box", "はこ", "📦"], "Y": ["ワイ", "Yellow", "きいろ", "💛"], "Z": ["ズィー", "Zebra", "しまうま", "🦓"]};
+const ASTROKES = {"u": [3, 3, 1, 2, 4, 3, 2, 3, 1, 1, 3, 2, 4, 3, 1, 2, 2, 3, 1, 2, 1, 1, 1, 2, 3, 3], "l": [2, 2, 1, 2, 1, 2, 2, 2, 2, 2, 3, 1, 3, 2, 1, 2, 2, 2, 1, 2, 2, 1, 1, 2, 2, 3]};
+[["upper", "u"], ["lower", "l"]].forEach(([cat, t]) => "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").forEach((c, i) => {
+  const [name, w, jp, e] = ALPHA[c], k = t === "u" ? c : c.toLowerCase();
+  KANJI.push({ k, cat, on: [], kun: [], words: [], grade: 0, strokes: ASTROKES[t][i], video: `videos/${t}_${k}.mp4`, note: "", ord: i, alpha: { name, w: t === "u" ? w : w.toLowerCase(), jp, e } });
+}));
 
 /* tabs: each entry in KANJI carries cat (default "kanji"). Hiragana / katakana / numbers use the same fields. */
-const CATS = [["hiragana", "ひらがな"], ["katakana", "カタカナ"], ["number", "すうじ"], ["kanji", "かんじ"]];
+const CATS = [["hiragana", "ひらがな"], ["katakana", "カタカナ"], ["number", "すうじ"], ["kanji", "かんじ"], ["upper", "ABC"], ["lower", "abc"]];
 const ROWS = [["あ", "あいうえお"], ["か", "かきくけこがぎぐげご"], ["さ", "さしすせそざじずぜぞ"], ["た", "たちつてとだぢづでど"],
   ["な", "なにぬねの"], ["は", "はひふへほばびぶべぼぱぴぷぺぽ"], ["ま", "まみむめも"], ["や", "やゆよ"], ["ら", "らりるれろ"], ["わ", "わをん"]];
 
@@ -295,22 +390,23 @@ KANJI.forEach((d) => {
   if (d.cat === "number") d.sub += { "0": " れい まる", "4": " し", "7": " しち", "9": " く" }[d.k] || "";
   d.sortKey = norm(d.kun[0] || d.on[0] || "");
   d.rows = isKana ? [rowOf(d.k)].filter(Boolean) : [...new Set(reads.map(rowOf).filter(Boolean))];
-  d.hay = norm([d.k, ...reads, ...d.words.flat(), d.strokes + "画", d.strokes + "かく", d.grade ? d.grade + "年" + d.grade + "ねん" : "", d.sub || ""].join(" "));
+  d.hay = norm([d.k, ...reads, ...d.words.flat(), ...(d.alpha ? [d.alpha.name, d.alpha.w, d.alpha.jp] : []), d.strokes + "画", d.strokes + "かく", d.grade ? d.grade + "年" + d.grade + "ねん" : "", d.sub || ""].join(" "));
   d.direct = [d.k, ...reads, ...(d.sub ? d.sub.split(" ") : [])].map(norm);   /* the kanji itself and its readings, for ranking */
 });
 
 /* ---- state ---- */
 const hashCat = () => { const h = location.hash.slice(1); return CATS.some((c) => c[0] === h) ? h : null; };
-const state = { cat: hashCat() || "kanji", q: "", row: null, strokes: null, status: "all", sort: "kana" };
-let marks = {};
-try { marks = JSON.parse(localStorage.getItem("kanji-marks") || "{}") || {}; } catch (e) { marks = {}; }
-const saveMarks = () => { try { localStorage.setItem("kanji-marks", JSON.stringify(marks)); } catch (e) { /* storage may be unavailable */ } };
+const state = { cat: hashCat() || "kanji", q: "", grade: null, row: null, strokes: null, status: "all", sort: "kana" };
+/* しるしは ユーザーごと(users.js)。きりかえたら practice.js が なかみを いれかえる */
+const marks = Object.assign({}, KakuuUsers.session.load("marks", {}));
+const saveMarks = () => KakuuUsers.session.save("marks", marks);
 
 /* ---- filtering ---- */
 function matches(d) {
   if (d.cat !== state.cat) return false;
   const tokens = state.q.normalize("NFKC").split(/[\s　]+/).map(norm).filter(Boolean);
   if (!tokens.every((t) => d.hay.includes(t))) return false;
+  if (state.grade && d.grade !== state.grade) return false;
   if (state.row && !d.rows.includes(state.row)) return false;
   if (state.strokes && d.strokes !== state.strokes) return false;
   const m = marks[d.k] || "";
@@ -345,21 +441,29 @@ function chipGroup(el, items, current, onPick) {
 const pool = () => KANJI.filter((d) => d.cat === state.cat);
 function renderTabs() {
   $("tabs").innerHTML = CATS.map(([id, label]) =>
-    `<button class="tab" type="button" role="tab" id="tab-${id}" data-cat="${id}" aria-selected="${id === state.cat}">${esc(label)}<small>${KANJI.filter((d) => d.cat === id).length}こ</small></button>`).join("");
+    `<button class="tab" type="button" id="tab-${id}" data-cat="${id}" aria-pressed="${id === state.cat}">${esc(label)}<small>${KANJI.filter((d) => d.cat === id).length}こ</small></button>`).join("");
 }
 function renderFilters() {
+  const gs = [...new Set(pool().map((d) => d.grade).filter(Boolean))].sort((a, b) => a - b);
+  $("grades").parentElement.hidden = gs.length < 2;
+  chipGroup($("grades"), [["", "ぜんぶ"], ...gs.map((g) => [g, g + "ねん"])], state.grade || "", (v) => { state.grade = v ? Number(v) : null; update(); });
   const rows = ROWS.map((r) => r[0]).filter((r) => pool().some((d) => d.rows.includes(r)));
+  /* えらぶものが「ぜんぶ」しかない行は かくす(すうじの よみ・英語など) */
+  $("rows").parentElement.hidden = rows.length === 0;
   chipGroup($("rows"), [["", "ぜんぶ"], ...rows.map((r) => [r, r + "ぎょう"])], state.row || "", (v) => { state.row = v || null; update(); });
   const ss = [...new Set(pool().map((d) => d.strokes))].sort((a, b) => a - b);
+  $("strokes").parentElement.hidden = ss.length < 2;
   chipGroup($("strokes"), [["", "ぜんぶ"], ...ss.map((n) => [n, n + "かく"])], state.strokes || "", (v) => { state.strokes = v ? Number(v) : null; update(); });
   chipGroup($("status"), [["all", "ぜんぶ"], ["none", "まだ"], ["practice", "みた"], ["done", "おぼえた"]], state.status, (v) => { state.status = v; update(); });
 }
 function cardHTML(d) {
   const m = marks[d.k] || "";
-  const reads = d.sub ? `よみ <b>${esc(d.sub.split(" ")[0])}</b>` : [d.on.length ? `おん <b>${esc(d.on.join("・"))}</b>` : "", d.kun.length ? `くん <b>${esc(d.kun.join("・"))}</b>` : ""].filter(Boolean).join("<br>");
+  /* カタカナ → ひらがな(カードの よみ 用) */
+  const toHira = (c) => c.replace(/[\u30a1-\u30f6]/g, (x) => String.fromCharCode(x.charCodeAt(0) - 0x60));
+  const reads = d.alpha ? `<b>${esc(d.alpha.e)} ${esc(d.alpha.w)}</b><br>${esc(d.alpha.name)}` : d.sub ? `よみ <b>${esc(d.cat === "number" ? d.sub.split(" ")[0] : toHira(d.k))}</b>` : [d.on.length ? `おん <b>${esc(d.on.join("・"))}</b>` : "", d.kun.length ? `くん <b>${esc(d.kun.join("・"))}</b>` : ""].filter(Boolean).join("<br>");
   return `<li class="card" data-status="${esc(m)}">
     <button class="open" type="button" data-open="${esc(d.k)}" aria-label="${esc(d.k)}の かきじゅんを みる">
-      <span class="square"><span class="kanji">${esc(d.k)}</span></span>
+      <span class="square"><span class="kanji${d.alpha ? " latin" : ""}">${esc(d.k)}</span></span>
       <span class="meta"><span class="tag">${d.strokes}かく</span>${d.grade ? `<span class="tag plain">${d.grade}ねん</span>` : ""}</span>
       <span class="reads">${reads}</span>
       <span class="play"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>かきじゅんを みる</span>
@@ -380,26 +484,70 @@ function renderList() {
   const nD = pool().filter((d) => marks[d.k] === "done").length;
   $("count").innerHTML = `ぜんぶで <b>${total}</b>こ ・ いま <b>${list.length}</b>こ ・ みた <b>${nP}</b> ・ おぼえた <b>${nD}</b>`;
   $("qclear").hidden = !state.q;
+  const nf = (state.grade ? 1 : 0) + (state.row ? 1 : 0) + (state.strokes ? 1 : 0) + (state.status !== "all" ? 1 : 0);
+  $("fcount").hidden = !nf; $("fcount").textContent = nf; $("openFilters").classList.toggle("on", nf > 0);
+  const catName = CATS.find((c) => c[0] === state.cat)[1];
+  $("fcat").textContent = catName;
+  $("openFilters").setAttribute("aria-label", `もじの しゅるいと しぼりこみ(いまは ${catName}${nf ? `、${nf}こ えらんで いる` : ""})`);
+  const STATUS_JA = { none: "まだ", practice: "みた", done: "おぼえた" };
+  $("factive").textContent = [state.grade ? state.grade + "ねん" : "", state.row ? state.row + "ぎょう" : "", state.strokes ? state.strokes + "かく" : "", STATUS_JA[state.status] || ""].filter(Boolean).join("・");
+  $("fdone").textContent = `${list.length}こを みる`;
   document.querySelectorAll(".sort button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.sort === state.sort)));
+  const kb = document.querySelector('.sort [data-sort="kana"]'); if (kb) kb.textContent = state.cat === "upper" || state.cat === "lower" ? "ABC順" : "あいうえお順";
   return list;
 }
 function update() { renderTabs(); renderFilters(); currentList = renderList(); }
 let currentList = [];
 $("tabs").addEventListener("click", (e) => {
   const b = e.target.closest("button[data-cat]"); if (!b || b.dataset.cat === state.cat) return;
-  Object.assign(state, { cat: b.dataset.cat, q: "", row: null, strokes: null, status: "all" });
+  Object.assign(state, { cat: b.dataset.cat, q: "", grade: null, row: null, strokes: null, status: "all" });
   $("q").value = "";
   try { history.replaceState(null, "", "#" + state.cat); } catch (err) { location.hash = state.cat; }
   update();
+  /* メニューは とじない。かきなおした ボタンに フォーカスを もどす */
+  const nb = $("tab-" + state.cat); if (nb) nb.focus();
 });
 window.addEventListener("hashchange", () => {
-  const c = hashCat(); if (c && c !== state.cat) { Object.assign(state, { cat: c, q: "", row: null, strokes: null, status: "all" }); $("q").value = ""; update(); }
+  const c = hashCat(); if (c && c !== state.cat) { Object.assign(state, { cat: c, q: "", grade: null, row: null, strokes: null, status: "all" }); $("q").value = ""; update(); }
 });
 
 /* ---- events ---- */
 $("q").addEventListener("input", (e) => { state.q = e.target.value; currentList = renderList(); });
 $("qclear").addEventListener("click", () => { $("q").value = ""; state.q = ""; update(); $("q").focus(); });
-$("reset").addEventListener("click", () => { Object.assign(state, { q: "", row: null, strokes: null, status: "all" }); $("q").value = ""; update(); });
+$("freset").addEventListener("click", () => { Object.assign(state, { grade: null, row: null, strokes: null, status: "all" }); update(); });
+
+/* ---- right drawer: open / close (practice.js の ユーザーの メニューも つかう) ---- */
+const drawers = [];
+function openDrawer(scrim, from) {
+  drawers.push({ scrim, from: from || document.activeElement });
+  scrim.hidden = false; document.documentElement.classList.add("locked");
+  const f = scrim.querySelector(".drawer-head .icon-btn"); if (f) f.focus();
+}
+function closeDrawer(scrim) {
+  const i = drawers.findIndex((x) => x.scrim === scrim); if (i < 0) return;
+  const [d] = drawers.splice(i, 1);
+  scrim.hidden = true;
+  if (!drawers.length && $("scrim").hidden) document.documentElement.classList.remove("locked");
+  if (d.from && document.contains(d.from)) d.from.focus();
+}
+function wireDrawer(scrim, closeBtn) {
+  closeBtn.addEventListener("click", () => closeDrawer(scrim));
+  scrim.addEventListener("click", (e) => { if (e.target === scrim) closeDrawer(scrim); });
+  scrim.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { e.stopPropagation(); closeDrawer(scrim); return; }
+    if (e.key !== "Tab") return;
+    const f = [...scrim.querySelectorAll("button:not(:disabled), input:not([tabindex='-1']), select")].filter((el) => el.offsetParent !== null);
+    if (!f.length) return;
+    const first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
+}
+wireDrawer($("fscrim"), $("fclose"));
+$("openFilters").addEventListener("click", (e) => openDrawer($("fscrim"), e.currentTarget));
+$("fdone").addEventListener("click", () => closeDrawer($("fscrim")));
+
+$("reset").addEventListener("click", () => { Object.assign(state, { q: "", grade: null, row: null, strokes: null, status: "all" }); $("q").value = ""; update(); });
 document.querySelector(".sort").addEventListener("click", (e) => { const b = e.target.closest("button[data-sort]"); if (b) { state.sort = b.dataset.sort; update(); } });
 $("grid").addEventListener("click", (e) => {
   const mk = e.target.closest("button[data-mark]");
@@ -417,23 +565,27 @@ let openFrom = null, openKey = null, marksChanged = false;
 function show(k) {
   const d = KANJI.find((x) => x.k === k); if (!d) return;
   openKey = k;
-  $("dtitle").innerHTML = `<span class="k">${esc(d.k)}</span>${d.strokes}かく${d.grade ? ` ・ ${d.grade}ねん` : ""}`;
+  $("dtitle").innerHTML = `<span class="k${d.alpha ? " latin" : ""}">${esc(d.k)}</span>${d.strokes}かく${d.grade ? ` ・ ${d.grade}ねん` : ""}`;
   const v = $("video");
   v.src = d.video; v.playbackRate = Number(document.querySelector(".speed .chip[aria-pressed=true]").dataset.rate);
   v.play().catch(() => {});
   /* watching a video counts as "みた" (never overrides おぼえた) */
   if (!marks[k]) { marks[k] = "practice"; saveMarks(); marksChanged = true; }
-  const words = d.words.map(([w, r]) => `${esc(w)}(${esc(r)})`).join("、");
-  $("facts").innerHTML = d.sub ? `<dt>よみ</dt><dd>${esc(d.sub.split(" ")[0])}</dd>` :
-    (d.on.length ? `<dt>おんよみ</dt><dd>${esc(d.on.join("、"))}</dd>` : "") +
-    (d.kun.length ? `<dt>くんよみ</dt><dd>${esc(d.kun.join("、"))}</dd>` : "") +
-    `<dt>ことば</dt><dd>${words}</dd>`;
+  const row = (label, text, say, mute, pic, small, lang) => `<dt>${label}</dt><dd${pic ? " class=\"has-pic\"" : ""}>${pic ? `<span class="pic" aria-hidden="true">${pic}</span>` : ""}<span>${esc(text)}${small ? `<small class="jp">${esc(small)}</small>` : ""}</span></dd><dd class="spk" data-say="${esc(say)}" data-label="${label}"${mute ? " data-mute=\"1\"" : ""}${lang ? ` data-lang="${lang}"` : ""}></dd>`;
+  $("facts").innerHTML = d.alpha ? row("よみ", d.alpha.name, d.k.toUpperCase(), false, "", "", "en-US") + row("ことば", d.alpha.w, d.alpha.w, false, d.alpha.e, d.alpha.jp, "en-US") :
+    d.cat === "number" ? row("よみ", d.sub.split(" ")[0], d.sub.split(" ")[0]) :
+    d.sub ? row("よみ", d.k, d.k) + (d.ex ? row("ことば", d.ex[0], d.ex[1], false, d.ex[2]) : "") :
+    (d.on.length ? row("おんよみ", d.on.join("、"), d.on.join("、")) : "") +
+    (d.kun.length ? row("くんよみ", d.kun.join("、"), d.kun.join("、")) : "") +
+    (d.ex ? row("れい", d.ex[0], d.ex[1], false, d.ex[2]) : "") +
+    (d.mean ? row("いみ", d.mean, "", true) : "");
   $("note").hidden = !d.note; $("note").textContent = d.note || "";
   const i = currentList.findIndex((x) => x.k === k);
   $("prev").disabled = i <= 0; $("next").disabled = i < 0 || i >= currentList.length - 1;
+  document.dispatchEvent(new CustomEvent("kakuu:show", { detail: { d } }));
 }
 function openDialog(k, from) { openFrom = from || null; $("scrim").hidden = false; show(k); $("close").focus(); }
-function closeDialog() { const v = $("video"); v.pause(); v.removeAttribute("src"); v.load(); $("scrim").hidden = true; if (marksChanged) { marksChanged = false; update(); } if (openFrom && document.contains(openFrom)) openFrom.focus(); }
+function closeDialog() { document.dispatchEvent(new CustomEvent("kakuu:close")); const v = $("video"); v.pause(); v.removeAttribute("src"); v.load(); $("scrim").hidden = true; if (marksChanged) { marksChanged = false; update(); } if (openFrom && document.contains(openFrom)) openFrom.focus(); }
 function step(n) { const i = currentList.findIndex((x) => x.k === openKey); const t = currentList[i + n]; if (t) show(t.k); }
 $("close").addEventListener("click", closeDialog);
 $("prev").addEventListener("click", () => step(-1));
@@ -450,7 +602,7 @@ document.addEventListener("keydown", (e) => {
   else if (e.key === "ArrowLeft") step(-1);
   else if (e.key === "ArrowRight") step(1);
   else if (e.key === "Tab") {
-    const f = [...$("sheet").querySelectorAll("button:not(:disabled), video")];
+    const f = [...$("sheet").querySelectorAll("button:not(:disabled), video")].filter((el) => el.offsetParent !== null);
     if (!f.length) return;
     const first = f[0], last = f[f.length - 1];
     if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
@@ -460,5 +612,10 @@ document.addEventListener("keydown", (e) => {
 
 update();
 </script>
+<script src="check.js?v=20261213c"></script>
+<script src="exam.js?v=20261213e"></script>
+<script src="data.js?v=20261213d"></script>
+<script src="practice.js?v=20261213d"></script>
+<script src="exam-ui.js?v=20261213e"></script>
 </body>
 </html>

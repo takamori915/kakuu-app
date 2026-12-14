@@ -14,7 +14,7 @@ BG = (250, 246, 238)
 INK = np.array([34, 34, 38], np.float32)
 RED = np.array([20, 148, 214], np.float32)
 GHOST = np.array([226, 222, 214], np.float32)
-NUMS = '①②③④⑤⑥⑦⑧⑨⑩'
+NUMS = '①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳㉑㉒㉓㉔㉕'
 
 # ---- specs: skeleton paths in 600-space, in stroke order -------------------------------------
 SPECS = {
@@ -81,6 +81,12 @@ SPECS = {
 }
 
 
+from kanji_more import MORE  # noqa: E402
+SPECS.update(MORE)
+import alpha_data  # noqa: E402
+SPECS.update(alpha_data.specs())
+
+
 def sample(path, step=1.5):
     pts = []
     for (x0, y0), (x1, y1) in zip(path[:-1], path[1:]):
@@ -106,8 +112,114 @@ def nearest(pix, pts, tt):
     return d, ti
 
 
+def build_mono(spec):
+    """線を太らせて字にする(フォントを使わない)。重なる所は、先に書く画 = A、後に書く画 = A2 にする。"""
+    lw = spec.get('lw', 36) * K
+    ss = 3
+    im = Image.new('L', (P * ss, P * ss), 0)
+    d = ImageDraw.Draw(im)
+    r = lw * ss / 2
+    for path in spec['paths']:
+        pts = [(x * K * ss, y * K * ss) for x, y in path]
+        if len(pts) > 1:
+            d.line(pts, fill=255, width=int(lw * ss), joint='curve')
+        for (x, y) in pts:
+            d.ellipse([x - r, y - r, x + r, y + r], fill=255)
+    a = np.asarray(im.resize((P, P), Image.LANCZOS), dtype=np.float32) / 255.0
+    ys, xs = np.nonzero(a > 0.02)
+    pix = np.stack([xs, ys], 1).astype(np.float32)
+    samples = [sample(p) for p in spec['paths']]
+    n = len(samples)
+    D = np.empty((len(pix), n), np.float32)
+    TT = np.empty((len(pix), n), np.float32)
+    for k, (pts, tt) in enumerate(samples):
+        D[:, k], TT[:, k] = nearest(pix, pts, tt)
+    inside = D <= (lw / 2 + 1.5) ** 2
+    idx = np.arange(len(pix))
+    first = np.where(inside.any(1), inside.argmax(1), D.argmin(1))
+    inside2 = inside.copy()
+    inside2[idx, first] = False
+    has2 = inside2.any(1)
+    second = np.where(has2, inside2.argmax(1), -1)
+    A = np.full((P, P), -1, np.int32)
+    T = np.zeros((P, P), np.float32)
+    A2 = np.full((P, P), -1, np.int32)
+    T2 = np.zeros((P, P), np.float32)
+    A[ys, xs] = first
+    T[ys, xs] = TT[idx, first]
+    m2 = second >= 0
+    A2[ys[m2], xs[m2]] = second[m2]
+    T2[ys[m2], xs[m2]] = TT[idx[m2], second[m2]]
+    return a, A, T, A2, T2
+
+
+HARAI = set('㇒㇏㇓㇇㇜㇋㇌㇛')
+HANE = set('㇚㇆㇟㇂㇃㇁㇙㇖㇉㇈㇊㇀')
+
+
+def brush_width(typ, tt, lw):
+    """画の形に合わせた太さ(はらいは先を細く、はねは先を少し細く、てんは入りを細く)"""
+    k = (typ or '')[:1]
+    w = np.full(len(tt), lw, np.float32)
+    if k in HARAI:
+        e = np.clip((tt - 0.55) / 0.45, 0, 1)
+        w *= 1 - 0.75 * e ** 1.3
+    elif k in HANE:
+        e = np.clip((tt - 0.88) / 0.12, 0, 1)
+        w *= 1 - 0.55 * e
+    elif k == '㇔':
+        w *= 0.65 + 0.35 * np.clip(tt / 0.5, 0, 1)
+    return w
+
+
+def build_brush(spec):
+    """KanjiVG の線を筆のように太らせて字にする(フォントを使わない)。
+       重なる所は、先に書く画 = A、後に書く画 = A2。"""
+    lw = spec.get('lw', 34) * K
+    ss = 3
+    samples = [sample(p, step=1.0) for p in spec['paths']]
+    masks = []
+    for k, (pts, tt) in enumerate(samples):
+        im = Image.new('L', (P * ss, P * ss), 0)
+        d = ImageDraw.Draw(im)
+        ws = brush_width(spec['types'][k], tt, lw)
+        for (x, y), w in zip(pts, ws):
+            r = w * ss / 2
+            d.ellipse([x * ss - r, y * ss - r, x * ss + r, y * ss + r], fill=255)
+        masks.append(np.asarray(im.resize((P, P), Image.LANCZOS), dtype=np.float32) / 255.0)
+    M = np.stack(masks, -1)
+    a = M.max(-1)
+    ys, xs = np.nonzero(a > 0.02)
+    pix = np.stack([xs, ys], 1).astype(np.float32)
+    inside = M[ys, xs] > 0.02
+    idx = np.arange(len(pix))
+    first = inside.argmax(1)
+    inside2 = inside.copy()
+    inside2[idx, first] = False
+    has2 = inside2.any(1)
+    second = np.where(has2, inside2.argmax(1), -1)
+    n = len(samples)
+    TT = np.empty((len(pix), n), np.float32)
+    for k, (pts, tt) in enumerate(samples):
+        _, TT[:, k] = nearest(pix, pts, tt)
+    A = np.full((P, P), -1, np.int32)
+    T = np.zeros((P, P), np.float32)
+    A2 = np.full((P, P), -1, np.int32)
+    T2 = np.zeros((P, P), np.float32)
+    A[ys, xs] = first
+    T[ys, xs] = TT[idx, first]
+    m2 = second >= 0
+    A2[ys[m2], xs[m2]] = second[m2]
+    T2[ys[m2], xs[m2]] = TT[idx[m2], second[m2]]
+    return a, A, T, A2, T2
+
+
 def build_maps(spec):
-    f = ImageFont.truetype(spec.get('font', SERIF), 520 * K, index=0)
+    if spec.get('brush'):
+        return build_brush(spec)
+    if spec.get('mono'):
+        return build_mono(spec)
+    f = ImageFont.truetype(spec.get('font', SERIF), spec.get('size', 520) * K, index=spec.get('font_index', 0))
     im = Image.new('L', (P, P), 0)
     ImageDraw.Draw(im).text((P / 2, P / 2), spec.get('glyph', spec['ch']), font=f, fill=255, anchor='mm')
     a = np.asarray(im, dtype=np.float32) / 255.0
@@ -131,6 +243,11 @@ def build_maps(spec):
     T2 = np.zeros((P, P), np.float32)
     xx = np.arange(P)[None, :].repeat(P, 0)
     yy = np.arange(P)[:, None].repeat(P, 1)
+    for s_, (x0, x1, y0, y1), zero in spec.get('assign', []):
+        box = (xx >= x0 * K) & (xx <= x1 * K) & (yy >= y0 * K) & (yy <= y1 * K) & (a > 0.02)
+        bx = np.stack([xx[box], yy[box]], 1).astype(np.float32)
+        _, t_s = nearest(bx, *samples[s_])
+        A[box], T[box] = s_, (0 if zero else t_s)
     for own, sec, (x0, x1, y0, y1) in spec['cross']:
         box = (xx >= x0 * K) & (xx <= x1 * K) & (yy >= y0 * K) & (yy <= y1 * K) & (a > 0.02)
         bx = np.stack([xx[box], yy[box]], 1).astype(np.float32)
@@ -165,28 +282,33 @@ def base_img():
 
 def right_panel(spec, state, F):
     rows, n = spec['rows'], len(spec['rows'])
-    pitch = min(68, int((H - 192 - 80) / n))
+    ncol = 1 if n <= 10 else 2          # 11画より多い字は 2れつに ならべる
+    per = -(-n // ncol)
+    pitch = min(68, int((H - 192 - 80) / per))
     im = Image.new('RGBA', (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     x0 = 740
+    colw = (W - 40 - x0 + 14) // ncol
     d.text((x0, 58), f"「{spec['ch']}」の書き順", font=F['T'], fill=(34, 34, 38))
     d.text((x0, 128), f'全{n}画  ・  青い線が いま書いている画', font=F['S'], fill=(110, 104, 96))
-    y = 192 if n <= 6 else 184
+    y0 = 192 if n <= 6 else 184
     for i, t in enumerate(rows):
+        cx = x0 + (i // per) * colw
+        y = y0 + (i % per) * pitch
+        right = cx - 14 + colw - (8 if ncol > 1 else 0)
         cur, done = state == i, state > i
         if cur:
-            d.rounded_rectangle([x0 - 14, y - 6, W - 40, y + pitch - 14], 14, fill=(219, 238, 250))
+            d.rounded_rectangle([cx - 14, y - 6, right, y + pitch - 14 if ncol == 1 else y + pitch - 8], 14, fill=(219, 238, 250))
         col = (20, 148, 214) if cur else ((34, 34, 38) if done else (170, 164, 156))
-        d.text((x0, y + 4), NUMS[i], font=F['N'], fill=col)
+        d.text((cx, y + 4), NUMS[i], font=F['N'], fill=col)
         fs = F['R'].size
         fr = F['R']
-        while fr.getlength(t) > (W - 40 - 12) - (x0 + 48) and fs > 18:
+        while fr.getlength(t) > (right - 12) - (cx + 48) and fs > 16:
             fs -= 1
             fr = ImageFont.truetype(UI, fs, index=0)
-        d.text((x0 + 48, y + 3 + (F['R'].size - fs) // 2), t, font=fr, fill=col)
-        y += pitch
+        d.text((cx + 48, y + 3 + (F['R'].size - fs) // 2), t, font=fr, fill=col)
     if state == n:
-        d.text((x0, y + 10), 'できあがり!', font=F['C'], fill=(20, 148, 214))
+        d.text((x0, y0 + per * pitch + 10), 'できあがり!', font=F['C'], fill=(20, 148, 214))
     return im
 
 
@@ -207,7 +329,10 @@ class Maker:
         reg[:] = reg * (1 - al) + GHOST * al
         if 0 <= c < self.n:
             dark = (A >= 0) & (A < c)
-            red = (((A == c) & (T <= u)) | ((A2 == c) & (T2 <= u))) & ~dark
+            over = (A2 == c) & (T2 <= u)
+            red = (((A == c) & (T <= u)) | over) & (~dark | over) if (self.spec.get('mono') or self.spec.get('brush')) else (((A == c) & (T <= u)) | over) & ~dark
+            if self.spec.get('mono') or self.spec.get('brush'):
+                dark = dark & ~over
         else:
             dark = (A >= 0) if c >= self.n else np.zeros(A.shape, bool)
             red = np.zeros(A.shape, bool)
